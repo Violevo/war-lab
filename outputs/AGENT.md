@@ -53,3 +53,9 @@ The external agent estimates levels from the supplied screenshot. War Lab perfor
 In setup --config, levels is an object mapping "x,y" to an integer level at the top-left editor tile, before the simulation border. For example, {"levels":{"10,16":20},"confirmed":[]} edits one Archer Tower. Supplying levels replaces the bundled estimate map, so start from a saved setup or copy reference-levels.json to keep the rest. The optional confirmed array contains coordinate strings verified by the user. Use setup --items to check the resulting placements. The local /art/levels.json catalogue lists available building and wall artwork. Town Hall stays at 15. Hidden defenses, flags and traps are outside the visible level editor.
 
 Use Plans → Save current setup for agent after making edits. The legacy editor layout file contains geometry only. Keep the saved setup ID or export its setup JSON to retain levels. After levels change, rerun the exact orders against the new setup and publish a new plan. Previous saved runs remain attached to their original levels.
+
+## Discover the running version and take evidence with you
+
+`Invoke-WarLab info` returns the API version, game build, pinned engine revision, batch limits and catalogue URLs for this profile. The catalogue and setup cards are the live reference for supported inputs. The example above illustrates the interface and carries no recommendation about current strategy.
+
+`Invoke-WarLab export RUN_ID OTHER_RUN_ID` returns a JSON object with runs and setups keyed by ID. It includes checkpoint frames and normalized orders without scoring or sorting the alternatives. Each batch row identifies its effective setup, including any requested overrides. Historical runs may lack build metadata. Keep exports private since they can include base layouts and armies.

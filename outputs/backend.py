@@ -285,17 +285,18 @@ def main():
         adb,
         "--check-variants",
     ]
+    game = read(D.parent / "game.json")
     if apk.is_file():
         with apk.open("rb") as f:
             sha = hashlib.file_digest(f, "sha256").hexdigest()
         check(
-            sha == "99b5441d2a85602801d3eedb14f37240641716f6e295c1c8a8dac5809d210bb0",
-            "Unsupported input. Expected universal 19.32.4 build 190032005.",
+            sha == game["sha256"],
+            f"Unsupported input. Expected universal {game['version']} build {game['build']}.",
         )
         cmd += ["--apk", apk, "--ndk", ndk]
     elif not (ready_bundle(DEFAULT_BUNDLE) and matching_database(DATA)):
         raise SystemExit(
-            "BLOCKED: missing authorized 19.32.4 game package or prepared runtime. No battle was run."
+            f"BLOCKED: missing authorized {game['version']} game package or prepared runtime. No battle was run."
         )
     boot()
     import socket

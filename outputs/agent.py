@@ -59,7 +59,16 @@ def main():
     u.add_argument("name")
     u.add_argument("--note", default="")
     sub.add_parser("list")
+    sub.add_parser("info", help="Show the running API, game pin and catalogue URLs")
+    export = sub.add_parser("export", help="Bundle exact run records with their setups")
+    export.add_argument("runs", nargs="+")
     a = p.parse_args()
+    if a.op == "export":
+        runs = {key: call("get", kind="run", id=key) for key in dict.fromkeys(a.runs)}
+        setups = {r["setup"]: None for r in runs.values()}
+        for key in setups:
+            setups[key] = call("get", kind="setup", id=key)
+        return dict(schema=1, runs=runs, setups=setups)
     if a.op == "setup":
         cfg = load(a.config) if a.config else {}
         if a.layout:

@@ -36,3 +36,7 @@ The editor uses a 44 × 44 grid. Simulation tiles add a three-tile border on eac
 5. Review the staged file list. Exclude packages, extracted media, reference screenshots, logs, generated build products, credentials and personal histories.
 
 The local service is intended for one trusted machine. Keep it on loopback. There is no remote authentication layer.
+
+## Updating the game
+
+The game.json manifest pins the supported package and engine. The installer, artwork check, diagnostic, setup fingerprint and agent interface read it. A pin change alone does not establish compatibility. Validate the schema, catalogue, level map, coordinate rules, tick duration and native bridge on an isolated checkout. Recheck the fixture and refresh the guides with observed behavior. Keep historical evidence tied to its original version. If an engine-only change alters results, revise the practice fingerprint before publishing new plans.

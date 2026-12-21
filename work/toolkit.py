@@ -9,6 +9,9 @@ from threading import Lock
 from records import ROOT, dump, fetch, identity, listing, require, save
 
 batch_lock = Lock()
+GAME = json.loads((ROOT.parent / "game.json").read_text())
+MAX_BATTLES = 256
+MAX_CHECKPOINTS = 32
 
 
 def normalize(plan):
@@ -89,7 +92,7 @@ def practice(w):
             w.req["defenseSeed"],
             w.req.get("defense"),
             json.loads((ROOT / "defender.json").read_text()),
-            "19.32.4",
+            GAME["version"],
         ]
     )
 
@@ -162,6 +165,19 @@ def summary(k, v):
 
 def handle(h, p, World):
     op = p["op"]
+    if op == "info":
+        from instance import URL
+
+        return dict(
+            api=1,
+            game=GAME["version"],
+            build=GAME["build"],
+            enginePin=GAME["engine"],
+            maxBattles=MAX_BATTLES,
+            maxCheckpoints=MAX_CHECKPOINTS,
+            catalogue=URL.removesuffix("/lab") + "/api/army-catalogue",
+            artworkLevels=URL.removesuffix("/lab") + "/art/levels.json",
+        )
     if op == "list":
         return [
             dict(id=k, name=v["name"], setup=v["setup"], stars=v["stars"], pct=v["pct"])
@@ -204,18 +220,18 @@ def handle(h, p, World):
         )
     require(op == "batch", "Unknown agent operation")
     plans = p["plans"]
-    require(isinstance(plans, list) and 1 <= len(plans) <= 256, "Use 1–256 plans")
+    require(isinstance(plans, list) and 1 <= len(plans) <= MAX_BATTLES, "Use 1–256 plans")
     base = fetch("setup", p["setup"])
     base.setdefault("levels", {})
     seeds = p.get("seeds", [base["seed"]])
     require(
-        isinstance(seeds, list) and 1 <= len(seeds) and len(seeds) * len(plans) <= 256,
+        isinstance(seeds, list) and 1 <= len(seeds) and len(seeds) * len(plans) <= MAX_BATTLES,
         "Use 1–256 battles",
     )
     points = p.get("ticks", [3750, 5625, 7500, 9375])
     require(
         isinstance(points, list)
-        and len(points) <= 32
+        and len(points) <= MAX_CHECKPOINTS
         and all(type(t) == int and 0 <= t <= 11250 for t in points),
         "Invalid checkpoint ticks",
     )
@@ -230,11 +246,13 @@ def handle(h, p, World):
             w.prepare(h, cfg)
             key = practice(w)
             for i, plan in enumerate(plans):
-                row = dict(index=i, seed=seed)
+                row = dict(index=i, seed=seed, setup=sid)
                 try:
                     orders = normalize(plan)
                     data = dict(
-                        setup=sid, key=key, plan=orders, **simulate(w, orders, points)
+                        setup=sid, key=key, plan=orders,
+                        game=GAME["version"], build=GAME["build"], enginePin=GAME["engine"],
+                        **simulate(w, orders, points),
                     )
                     require(
                         not data["rejected"],

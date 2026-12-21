@@ -1,6 +1,7 @@
 """Build private artwork locally from the owner's matching game package."""
 
 import hashlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -9,12 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    game = json.loads((ROOT / "game.json").read_text())
     with (ROOT / "work/Clash.apk").open("rb") as apk:
         if (
             hashlib.file_digest(apk, "sha256").hexdigest()
-            != "99b5441d2a85602801d3eedb14f37240641716f6e295c1c8a8dac5809d210bb0"
+            != game["sha256"]
         ):
-            raise SystemExit("Expected the matching universal 19.32.4 package")
+            raise SystemExit(f"Expected the matching universal {game['version']} package")
     for stage in ("make", "levels", "clips", "extend", "more", "icons", "pose"):
         subprocess.run(
             [sys.executable, "-X", "utf8", f"work/{stage}.py"], cwd=ROOT, check=True

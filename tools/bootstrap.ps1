@@ -10,12 +10,13 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 $root=(Get-Location).Path
 $python=Join-Path $root "work\python\python.exe"
 $cache=Join-Path $root "work\downloads"
-$expected="99b5441d2a85602801d3eedb14f37240641716f6e295c1c8a8dac5809d210bb0"
+$game=Get-Content -Raw -LiteralPath (Join-Path $root "game.json") | ConvertFrom-Json
+$expected=$game.sha256
 if (!$Apk) { $Apk=Join-Path $root "work\Clash.apk" }
 if (![Environment]::Is64BitOperatingSystem) { throw "Windows x64 is required." }
 foreach ($tool in "git.exe","tar.exe","curl.exe") { Get-Command $tool -ErrorAction Stop | Out-Null }
 if ($Mode -ne "Doctor") {
-    if (!(Test-Path -LiteralPath $Apk -PathType Leaf)) { throw "Supply your universal 19.32.4 APK with -Apk or put it at work\Clash.apk" }
+    if (!(Test-Path -LiteralPath $Apk -PathType Leaf)) { throw "Supply your universal $($game.version) APK with -Apk or put it at work\Clash.apk" }
     if ((Get-FileHash -LiteralPath $Apk -Algorithm SHA256).Hash -ne $expected) { throw "APK checksum mismatch. No installation started." }
     $Apk=(Resolve-Path -LiteralPath $Apk).Path
 }

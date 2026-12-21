@@ -12,7 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "work"
 APK = WORK / "Clash.apk"
-APK_HASH = "99b5441d2a85602801d3eedb14f37240641716f6e295c1c8a8dac5809d210bb0"
+GAME = json.loads((ROOT / "game.json").read_text())
+APK_HASH = GAME["sha256"]
 GOOGLE = "https://dl.google.com/android/repository/"
 ARCHIVES = {
     "sdk/platform-tools": (
@@ -39,7 +40,7 @@ ARCHIVES = {
 SOURCES = {
     "engine": (
         "NathanNT/clash-battle-engine",
-        "7fcd85231e8d522beae285ef0760275d4acc382b",
+        GAME["engine"],
     ),
     "sc": ("rawnullbyte/SC-Studio", "be656dcd12ac88d1ca7986c8985dacb812bf9506"),
 }
