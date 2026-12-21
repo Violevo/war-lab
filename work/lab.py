@@ -20,7 +20,7 @@ import records
 import toolkit
 from attack_plan import merge_castle_spells
 from backend import check, convert, read
-from instance import URL, WEB
+from instance import URL, WEB, local_request
 from live_battle import LiveOrders
 from local_replay import build_replay
 from native_service import settings
@@ -307,6 +307,8 @@ world = World()
 
 class PracticeViewer(serve.Viewer):
     def do_GET(self):
+        if not local_request(self.headers):
+            return self.send_error(403, "Use the local War Lab origin")
         path = urlsplit(self.path).path
         files = {
             "/reference-levels": D / "reference-levels.json",
@@ -353,6 +355,8 @@ class PracticeViewer(serve.Viewer):
         )
 
     def do_POST(self):
+        if not local_request(self.headers):
+            return self.send_error(403, "Use the local War Lab origin")
         global world
         if not self.path.startswith("/lab/"):
             return super().do_POST()

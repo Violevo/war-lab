@@ -109,3 +109,5 @@ The first server start each day copies an existing database to outputs/backups b
 ~~~
 
 Restore merges missing records, checks their IDs and keeps newer records. Browser history, settings and external layouts are separate.
+
+Run .\work\python\python.exe tools/smoke.py on a stopped, configured profile to cold-start the offline worker, validate a batch and replay it through the practice API. The test uses a temporary database, leaves the browser closed and shuts down the test runtime.
