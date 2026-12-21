@@ -261,8 +261,7 @@ def main():
     )
     if "defense" in profile:
         req["defense"] = profile["defense"]
-    write(D / "village.json", village)
-    write(D / "request.json", req)
+
     print(
         len(village["boards"][0]["items"]),
         "placements,",
@@ -304,6 +303,7 @@ def main():
         sock.bind(("127.0.0.1", 8789))
     folder = D / "runs" / time.strftime("%Y%m%d-%H%M%S")
     folder.mkdir(parents=True)
+    write(folder / "village.json", village)
     write(folder / "request.json", req)
     write(folder / "attacker.json", attacker)
     report = subprocess.check_output(cmd, text=True, encoding="utf-8")

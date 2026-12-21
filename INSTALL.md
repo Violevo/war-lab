@@ -44,7 +44,7 @@ git -C work/sc checkout be656dcd12ac88d1ca7986c8985dacb812bf9506
 .\outputs\Launch.cmd
 ~~~
 
-The diagnostic writes the bundled reference fixture to village.json and request.json using the editor geometry. It is separate from the updated level overrides applied at practice time. Keep custom fixtures elsewhere. The first checkout starts with no published plans. Use the [agent guide](outputs/AGENT.md) to submit recommended.json and publish its verified result.
+The diagnostic saves its input copies in a timestamped outputs/runs folder. The --check option validates the editor geometry without writing files. It is separate from the updated level overrides applied at practice time. Keep custom fixtures elsewhere. The first checkout starts with no published plans. Use the [agent guide](outputs/AGENT.md) to submit recommended.json and publish its verified result.
 
 ## Troubleshooting
 
