@@ -40,3 +40,5 @@ Unofficial project. No affiliation with Supercell. See [dependency and asset not
 ## Agent skill
 
 [War Lab skill](skills/war-lab/SKILL.md) is optional. Point an agent at the file or copy its folder into a skill directory. The [interface guide](outputs/AGENT.md) stays with the checkout so the skill can follow the installed version.
+
+Run .\tools\check.ps1 from the checkout root with Python 3.12 and Node installed. To enable GitHub Actions, copy tools/checks.yml to .github/workflows/checks.yml and push with workflow permission.
