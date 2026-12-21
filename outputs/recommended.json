@@ -1,0 +1,306 @@
+[
+  {
+    "second": 0,
+    "source_id": "Archer Queen",
+    "x": 1,
+    "y": 48,
+    "count": 1,
+    "kind": "hero"
+  },
+  {
+    "second": 1,
+    "source_id": "Archer Queen",
+    "x": 1,
+    "y": 48,
+    "count": 1,
+    "kind": "hero_ability"
+  },
+  {
+    "second": 2,
+    "source_id": "Dragon Duke",
+    "x": 32,
+    "y": 48,
+    "count": 1,
+    "kind": "hero"
+  },
+  {
+    "second": 3,
+    "source_id": 4000023,
+    "x": 1,
+    "y": 17,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 6,
+    "source_id": 4000005,
+    "x": 1,
+    "y": 38,
+    "count": 2,
+    "kind": "troop"
+  },
+  {
+    "second": 6,
+    "source_id": 4000005,
+    "x": 1,
+    "y": 48,
+    "count": 2,
+    "kind": "troop"
+  },
+  {
+    "second": 6,
+    "source_id": 4000005,
+    "x": 11,
+    "y": 48,
+    "count": 2,
+    "kind": "troop"
+  },
+  {
+    "second": 7,
+    "source_id": 4000008,
+    "x": 14,
+    "y": 48,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 7,
+    "source_id": 4000008,
+    "x": 11,
+    "y": 48,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 7,
+    "source_id": 4000008,
+    "x": 9,
+    "y": 48,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 7,
+    "source_id": 4000008,
+    "x": 6,
+    "y": 48,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 7,
+    "source_id": 4000008,
+    "x": 4,
+    "y": 48,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 7,
+    "source_id": 4000008,
+    "x": 1,
+    "y": 48,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 8,
+    "source_id": 4000008,
+    "x": 1,
+    "y": 45,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 8,
+    "source_id": 4000008,
+    "x": 1,
+    "y": 43,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 8,
+    "source_id": 4000008,
+    "x": 1,
+    "y": 40,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 8,
+    "source_id": 4000008,
+    "x": 1,
+    "y": 38,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 8,
+    "source_id": 4000008,
+    "x": 1,
+    "y": 35,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 9,
+    "source_id": 4000065,
+    "x": 4,
+    "y": 48,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 9,
+    "source_id": 4000065,
+    "x": 1,
+    "y": 45,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 9,
+    "source_id": "Grand Warden",
+    "x": 1,
+    "y": 48,
+    "count": 1,
+    "kind": "hero"
+  },
+  {
+    "second": 11,
+    "source_id": 4000052,
+    "x": 1,
+    "y": 48,
+    "count": 1,
+    "kind": "siege"
+  },
+  {
+    "second": 16,
+    "source_id": "Grand Warden",
+    "x": 1,
+    "y": 48,
+    "count": 1,
+    "kind": "hero_ability"
+  },
+  {
+    "second": 18,
+    "source_id": 26000005,
+    "x": 24,
+    "y": 27,
+    "count": 1,
+    "kind": "spell"
+  },
+  {
+    "second": 21,
+    "source_id": 26000002,
+    "x": 24,
+    "y": 24,
+    "count": 1,
+    "kind": "spell"
+  },
+  {
+    "second": 22,
+    "source_id": 26000016,
+    "x": 24,
+    "y": 24,
+    "count": 1,
+    "kind": "spell"
+  },
+  {
+    "second": 23,
+    "source_id": 26000016,
+    "x": 25,
+    "y": 23,
+    "count": 1,
+    "kind": "spell"
+  },
+  {
+    "second": 24,
+    "source_id": 26000005,
+    "x": 25,
+    "y": 22,
+    "count": 1,
+    "kind": "spell"
+  },
+  {
+    "second": 24,
+    "source_id": 26000009,
+    "x": 26,
+    "y": 23,
+    "count": 1,
+    "kind": "spell"
+  },
+  {
+    "second": 28,
+    "source_id": 26000002,
+    "x": 28,
+    "y": 19,
+    "count": 1,
+    "kind": "spell"
+  },
+  {
+    "second": 34,
+    "source_id": "Royal Champion",
+    "x": 48,
+    "y": 21,
+    "count": 1,
+    "kind": "hero"
+  },
+  {
+    "second": 36,
+    "source_id": "Royal Champion",
+    "x": 1,
+    "y": 48,
+    "count": 1,
+    "kind": "hero_ability"
+  },
+  {
+    "second": 41,
+    "source_id": 26000005,
+    "x": 36,
+    "y": 21,
+    "count": 1,
+    "kind": "spell"
+  },
+  {
+    "second": 62,
+    "source_id": 4000010,
+    "x": 48,
+    "y": 35,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 63,
+    "source_id": 4000010,
+    "x": 15,
+    "y": 1,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 64,
+    "source_id": 4000010,
+    "x": 1,
+    "y": 22,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 65,
+    "source_id": 4000010,
+    "x": 40,
+    "y": 1,
+    "count": 1,
+    "kind": "troop"
+  },
+  {
+    "second": 66,
+    "source_id": 4000010,
+    "x": 48,
+    "y": 9,
+    "count": 1,
+    "kind": "troop"
+  }
+]

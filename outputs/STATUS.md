@@ -1,0 +1,50 @@
+# War Lab | Local practice guide
+
+**Native simulation verified on the reconstructed TH15 base.** Double-click [Launch.cmd](Launch.cmd), keep the window open and use [War Lab](http://127.0.0.1:8789/lab). Cold startup may take a minute. Keep the outputs and work folders together. Use one active practice tab at a time. Opening a second session replaces the first. Keep the tab in the foreground for accurate pacing.
+
+## First session
+
+1. Start with the included layout and [reference army](army.json). In **Army**, check levels, equipment, pets, siege, garrison and donated spells against your account. The preset is a near-max TH15 example. No account was accessed. Use **Editor** to save an army, select it and apply it, or import a version 2 Home Village army JSON. Export a copy after changing donations.
+2. Under **Plans**, open the saved Dragon example or another published plan. Opening a plan restores its base, army and defense settings. Choose **Save current setup for agent** to share an ID with a local agent, or paste an ID to load a reconstructed base. New setups without a plan open in Solo. See the [agent guide](AGENT.md).
+3. **Watch** the 9 o’clock entry. The Queen opens on the left. Activate her at 0:01, deploy the Duke at 0:02 and Baby Dragon at 0:03, then follow the Balloon and Dragon waves. Watch the Blimp at 0:11 and Warden ability at 0:16. The timeline uses elapsed time. See [recommended.json](recommended.json) for exact orders.
+4. **Guided** pauses at each cue and preselects the card. Click the ring, hold to follow a wave or tap the illuminated ability card. Close inputs within two tiles snap to the plan.
+5. **Solo** removes cues. Click a card or use keys 1–9, then click the field. Tap a deployed hero's card to trigger its ability. Wheel zooms and right-drag pans. Use Space to pause outside Solo.
+6. Review missing deployments and deviations over two tiles or two seconds. Matching is approximate for repeated units and cannot determine why an attack failed. History retains up to 50 attempts in this browser and filters by setup. Repeat Solo across different seeds before relying on a route.
+
+The embedded base editor accepts the existing corrected editor layout. [Editor.html](Editor.html) is a separate compatible copy. Export browser-local edits from the original editor to transfer them. Keep the original files as backups. Unsupported labels and overlapping placements can prevent conversion.
+
+## Archived benchmark before the agent refactor
+
+The direct verification finalized at three stars and 100% destruction. The recording matched on replay. ReplayPool accepted a live level 90 Queen at tick zero at (1.5, 48.5). The local recording can be inspected in the [engine viewer](http://127.0.0.1:8789/).
+
+144 simulated battles used the reference army. Each row tested 24 deployment variants.
+
+| Defense | Three stars | Recommended entry |
+| --- | ---: | ---: |
+| Reconstructed layout, seed 101 | 24 | 100% |
+| Estimated hidden defenses, seed 101 | 14 | 100% |
+| Seed 102 | 17 | 100% |
+| Seed 103 | 11 | 100% |
+| Seed 104 | 12 | 100% |
+| Seed 105 | 11 | 100% |
+
+Nine plans cleared all five estimated scenarios. Each added 49 inferred objects to this base. These are sensitivity tests. They cannot establish a probability of winning a clan war.
+
+## Accuracy and scope
+
+- [Clash Battle Engine](https://github.com/NathanNT/clash-battle-engine) revision 7fcd852 drives combat using the supplied 19.32.4 game runtime. Live commands use the native worker. No connection to a live game or account is required. Future balance changes may differ.
+- The reconstructed base has 318 walls and 98 other entries. Levels, defense modes, defenders and missing hidden objects are assumptions. The conversion maps B.O.B’s Hut to its 2×2 engine footprint at the same origin and retains the three Bomb Tower labels. Review [defender.json](defender.json) before drawing conclusions. Hidden-defense estimates and level defaults target TH15.
+- An external agent chooses all orders, variations and recommendations. War Lab runs only requested tests. Changing a base or army does not launch simulations. The saved example uses the revised screenshot estimates. The editor exposes the engine catalogue. Every army, level and interaction has not been individually verified. Donated spells sharing a spell ID use the camp level.
+- Battlefield graphics use local artwork from the supplied package with separate building and unit rendering. Some animations, facings, level variants, trap reveals and effects are approximations. Less common assets may use simplified representations. [SC Studio](https://github.com/rawnullbyte/SC-Studio) was used for asset tooling. Preserve local licenses in work/engine and work/sc. Keep game files and derived art private. Unofficial project, unaffiliated with Supercell.
+
+## Verification and troubleshooting
+
+The local installation report records the package hash, database, runtime, Android connectivity checks and native results. The dedicated Dadz emulator uses Android API 34 x86_64, emulator port 5584 and private ADB port 5041. The worker was built with NDK r30. The live-clock, preview and recorded-replay suites passed 31 tests. Browser checks covered guided deployment through 100%, Solo, history playback, editor access and custom army import.
+
+Use Ctrl+C in the launcher window to stop the local service. If launch fails, inspect work/launch.log and work/boot.log. [Verify.cmd](Verify.cmd) is a diagnostic for the original fixture and requires the service to be stopped. It uses the same port. The recommended attack has its own archived verification above.
+
+## Screenshot-based level revision
+
+Open Plans and choose **Dragons · Screenshot estimates** for the updated base. The older example has been retired. Use **Levels** to click a building, Shift-click matching pieces or choose **All of type**. Choose a level, optionally mark it confirmed, press **Set level**, then **Apply levels**. The editor shows changed artwork before applying. Level changes are stored in War Lab setup data separately from the standalone editor geometry.
+
+The new default assumes level 15 walls, level 20 Archer Towers, level 12 Air Defenses and other visual estimates in reference-levels.json. Exact levels, occupied hero flags, defending troops, hidden traps and combat modes cannot all be determined from the screenshot. The updated 41-input example cleared the revised layout and five optional estimated trap sets, seeds 101–105. The previous 144-battle benchmark used different level assumptions.

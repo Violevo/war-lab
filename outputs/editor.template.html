@@ -1,0 +1,2100 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>TH15 · Corrected layout</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0c121b;
+      color: #e7eff5;
+      font:
+        14px/1.45 system-ui,
+        sans-serif;
+      --mint: #82e4c7;
+      --line: #2b394a;
+    }
+    header,
+    nav,
+    footer,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      font-size: 19px;
+      letter-spacing: -0.5px;
+      margin: 0 6px;
+    }
+    strong,
+    small {
+      color: var(--mint);
+    }
+    small {
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 1.45px;
+      text-transform: uppercase;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: #1c2837;
+      border: 1px solid #344454;
+      border-radius: 7px;
+      padding: 7px 11px;
+      cursor: pointer;
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--mint);
+    }
+    button:disabled {
+      opacity: 0.36;
+      cursor: default;
+    }
+    button.on,
+    .primary {
+      background: var(--mint);
+      color: #092921;
+      border-color: var(--mint);
+      font-weight: 650;
+    }
+    button.warn {
+      color: #ffa696;
+    }
+    button:focus-visible {
+      outline: 2px solid white;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 288px;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1920px;
+      margin: auto;
+    }
+    article,
+    aside {
+      border: 1px solid var(--line);
+      background: #131d2a;
+      border-radius: 13px;
+      overflow: hidden;
+    }
+    article {
+      display: flex;
+      flex-direction: column;
+    }
+    nav,
+    footer {
+      padding: 10px 14px;
+    }
+    nav {
+      border-bottom: 1px solid var(--line);
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      color: #aec0cd;
+      font-size: 13px;
+    }
+    .push {
+      margin-left: auto;
+    }
+    #view {
+      height: calc(100dvh - 212px);
+      min-height: 440px;
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: radial-gradient(ellipse, #1a3041, #0c141f);
+      display: flex;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      flex: none;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    aside {
+      max-height: calc(100dvh - 100px);
+      overflow: auto;
+    }
+    section {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    section:last-child {
+      border: 0;
+    }
+    h2 {
+      font-size: 17px;
+      margin: 6px 0;
+    }
+    p {
+      color: #aec0cd;
+      font-size: 13px;
+      margin: 6px 0 10px;
+    }
+    select {
+      width: 100%;
+      margin: 6px 0 9px;
+    }
+    label {
+      display: block;
+      margin-top: 7px;
+      color: #c2cfda;
+      font-size: 13px;
+    }
+    input {
+      accent-color: var(--mint);
+      vertical-align: middle;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin: 9px 0;
+    }
+    #ref {
+      width: 100%;
+      border-radius: 6px;
+      cursor: zoom-in;
+      margin-top: 9px;
+    }
+    #status {
+      font-size: 12px;
+      color: #adbfcc;
+    }
+    #msg {
+      color: #ffce87;
+      min-height: 19px;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+    #counts {
+      color: #bfd0db;
+      font-variant-numeric: tabular-nums;
+    }
+    dialog {
+      padding: 6px;
+      background: #111b25;
+      border: 1px solid #465568;
+      max-width: 98vw;
+      color: white;
+    }
+    dialog::backdrop {
+      background: #06090ee8;
+    }
+    dialog img {
+      display: block;
+      max-width: 96vw;
+      max-height: 86vh;
+    }
+    summary {
+      cursor: pointer;
+    }
+    #legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+    #legend button {
+      text-align: left;
+      font-size: 12px;
+      padding: 5px;
+    }
+    #legend b {
+      display: block;
+    }
+    #zoom {
+      min-width: 52px;
+    }
+    #coords {
+      font-variant-numeric: tabular-nums;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 100%;
+        padding: 6px;
+      }
+      aside {
+        max-height: none;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      }
+      #view {
+        height: 56dvh;
+        min-height: 290px;
+      }
+      header {
+        padding: 8px;
+      }
+      button {
+        padding: 6px 8px;
+      }
+      #status {
+        display: none;
+      }
+      nav {
+        padding: 8px;
+      }
+      h1 {
+        font-size: 16px;
+      }
+    }
+  </style>
+  <header>
+    <strong>◆ TH15</strong>
+    <h1>Layout editor</h1>
+    <small>Ground grid</small><span id="status"></span><span class="push"></span
+    ><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button
+    ><button id="png">Export PNG</button
+    ><button id="save" class="primary">Save editable copy ↓</button>
+  </header>
+  <main>
+    <article>
+      <nav>
+        <div class="row" id="tools">
+          <button data-t="Move">Move</button><button data-t="Add">＋ Add</button
+          ><button data-t="Wall">Wall</button
+          ><button data-t="Erase">Erase</button
+          ><button data-t="Pan">Pan</button>
+        </div>
+        <div class="push row">
+          <button id="iso">Village</button><button id="flat">Grid</button>
+        </div>
+        <button id="minus">−</button
+        ><button id="zoom" title="Reset zoom and recenter">100%</button
+        ><button id="plus">+</button>
+      </nav>
+      <div id="view">
+        <canvas id="map" aria-label="Editable 44 by 44 base"></canvas>
+      </div>
+      <footer>
+        <span id="counts"></span><span class="push" id="coords"></span>
+      </footer>
+    </article>
+    <aside>
+      <section>
+        <small id="mode">Move</small>
+        <h2 id="title"></h2>
+        <p id="hint"></p>
+        <div id="form" hidden>
+          <label>Building type<select id="kind"></select></label
+          ><label>Footprint<select id="size"></select></label>
+          <div class="row" id="actions">
+            <button id="apply" class="primary">Apply</button
+            ><button id="duplicate">Copy</button
+            ><button id="remove" class="warn">Delete</button>
+          </div>
+        </div>
+        <div id="msg" role="status"></div>
+      </section>
+      <section>
+        <small>Screenshot reference</small
+        ><label
+          ><input type="checkbox" id="overlay" checked /> Show under
+          village</label
+        ><input
+          type="range"
+          min="0"
+          max="100"
+          value="90"
+          id="blend"
+          aria-label="Screenshot strength"
+        /><label
+          ><input type="checkbox" id="outlines" checked /> Outline footprints on
+          screenshot</label
+        >
+        <details id="alignment">
+          <summary style="color: var(--mint)">Fine-tune grid alignment</summary>
+          <p>
+            Adjust the grid over the screenshot. Tile coordinates stay fixed.
+          </p>
+          <div id="sliders"></div>
+          <button id="alignReset">Reset alignment</button>
+        </details>
+        <label><input type="checkbox" id="only" /> Walls only</label
+        ><label><input type="checkbox" id="labels" /> Building labels</label
+        ><img
+          id="ref"
+          alt="Enlarge original screenshot"
+          src="__REFERENCE_IMAGE__"
+        />
+      </section>
+      <section>
+        <details>
+          <summary>Buildings &amp; counts</summary>
+          <div id="legend"></div>
+        </details>
+        <p>Choose a building in the list to place another copy.</p>
+      </section>
+      <section>
+        <small>Project</small>
+        <p>
+          Mint diamonds mark the ground beneath the raised walls. Save an
+          editable copy to keep your layout and alignment. Open layout accepts
+          JSON or a previously saved editor HTML file.
+        </p>
+        <div class="row">
+          <button id="reset">Restore corrected layout</button
+          ><button id="data">JSON ↓</button
+          ><button id="load">Open layout</button>
+        </div>
+        <input type="file" id="file" accept=".json,.html" hidden />
+        <p>
+          Preparation Day estimate. Footprints snap to the grid. Game limits and
+          hidden defenses are unverified.
+        </p>
+      </section>
+    </aside>
+  </main>
+  <dialog id="photo">
+    <button onclick="this.parentNode.close()">Close ×</button
+    ><img alt="Original screenshot" />
+  </dialog>
+  <script type="application/json" id="seed">
+    {
+      "original": [
+        [
+          [5, 5],
+          [6, 5],
+          [7, 5],
+          [8, 5],
+          [9, 5],
+          [10, 5],
+          [11, 5],
+          [12, 5],
+          [13, 5],
+          [14, 5],
+          [15, 5],
+          [16, 5],
+          [5, 14],
+          [6, 14],
+          [7, 14],
+          [8, 14],
+          [9, 14],
+          [10, 14],
+          [11, 14],
+          [12, 14],
+          [13, 14],
+          [14, 14],
+          [15, 14],
+          [16, 14],
+          [5, 6],
+          [5, 7],
+          [5, 8],
+          [5, 9],
+          [5, 10],
+          [5, 11],
+          [5, 12],
+          [5, 13],
+          [16, 6],
+          [16, 7],
+          [16, 8],
+          [16, 9],
+          [16, 10],
+          [16, 11],
+          [16, 12],
+          [16, 13],
+          [6, 7],
+          [6, 8],
+          [6, 9],
+          [6, 10],
+          [6, 11],
+          [6, 12],
+          [6, 13],
+          [7, 7],
+          [8, 7],
+          [9, 7],
+          [10, 7],
+          [11, 7],
+          [12, 7],
+          [13, 7],
+          [9, 12],
+          [17, 17],
+          [18, 17],
+          [19, 17],
+          [20, 17],
+          [21, 17],
+          [22, 17],
+          [23, 17],
+          [24, 17],
+          [25, 17],
+          [26, 17],
+          [17, 25],
+          [18, 25],
+          [19, 25],
+          [20, 25],
+          [21, 25],
+          [22, 25],
+          [23, 25],
+          [24, 25],
+          [25, 25],
+          [26, 25],
+          [17, 18],
+          [17, 19],
+          [17, 20],
+          [17, 21],
+          [17, 22],
+          [17, 23],
+          [17, 24],
+          [26, 18],
+          [26, 19],
+          [26, 20],
+          [26, 21],
+          [26, 22],
+          [26, 23],
+          [26, 24],
+          [16, 15],
+          [17, 15],
+          [18, 15],
+          [19, 15],
+          [20, 15],
+          [21, 15],
+          [22, 15],
+          [23, 15],
+          [24, 15],
+          [25, 15],
+          [26, 15],
+          [27, 15],
+          [28, 15],
+          [14, 27],
+          [15, 27],
+          [16, 27],
+          [17, 27],
+          [18, 27],
+          [19, 27],
+          [20, 27],
+          [21, 27],
+          [22, 27],
+          [23, 27],
+          [24, 27],
+          [25, 27],
+          [26, 27],
+          [27, 27],
+          [28, 27],
+          [14, 16],
+          [14, 17],
+          [14, 18],
+          [14, 19],
+          [14, 20],
+          [14, 21],
+          [14, 22],
+          [14, 23],
+          [14, 24],
+          [14, 25],
+          [14, 26],
+          [28, 16],
+          [28, 17],
+          [28, 18],
+          [28, 19],
+          [28, 20],
+          [28, 21],
+          [28, 22],
+          [28, 23],
+          [28, 24],
+          [28, 25],
+          [28, 26],
+          [13, 16],
+          [13, 17],
+          [13, 18],
+          [13, 19],
+          [13, 20],
+          [13, 21],
+          [13, 22],
+          [13, 23],
+          [13, 24],
+          [13, 26],
+          [15, 28],
+          [5, 29],
+          [6, 29],
+          [7, 29],
+          [8, 29],
+          [5, 30],
+          [5, 31],
+          [5, 32],
+          [5, 33],
+          [5, 34],
+          [5, 35],
+          [5, 36],
+          [5, 37],
+          [5, 38],
+          [5, 39],
+          [6, 40],
+          [7, 40],
+          [8, 40],
+          [9, 40],
+          [10, 40],
+          [11, 40],
+          [12, 40],
+          [13, 40],
+          [14, 40],
+          [15, 40],
+          [16, 40],
+          [7, 39],
+          [16, 29],
+          [16, 30],
+          [16, 31],
+          [16, 32],
+          [16, 33],
+          [16, 34],
+          [16, 35],
+          [16, 36],
+          [16, 37],
+          [16, 38],
+          [16, 39],
+          [9, 29],
+          [10, 29],
+          [11, 29],
+          [12, 29],
+          [13, 29],
+          [14, 29],
+          [15, 29],
+          [9, 23],
+          [9, 24],
+          [9, 25],
+          [9, 26],
+          [9, 27],
+          [9, 28],
+          [8, 24],
+          [8, 25],
+          [8, 26],
+          [8, 27],
+          [8, 28],
+          [7, 23],
+          [8, 23],
+          [14, 28],
+          [7, 34],
+          [8, 34],
+          [10, 38],
+          [12, 35],
+          [28, 28],
+          [29, 28],
+          [30, 28],
+          [31, 28],
+          [32, 28],
+          [33, 28],
+          [34, 28],
+          [35, 28],
+          [36, 28],
+          [37, 28],
+          [38, 28],
+          [39, 28],
+          [28, 38],
+          [29, 38],
+          [30, 38],
+          [31, 38],
+          [32, 38],
+          [33, 38],
+          [34, 38],
+          [35, 38],
+          [36, 38],
+          [37, 38],
+          [38, 38],
+          [39, 38],
+          [28, 29],
+          [28, 30],
+          [28, 31],
+          [28, 32],
+          [28, 33],
+          [28, 34],
+          [28, 35],
+          [28, 36],
+          [28, 37],
+          [39, 29],
+          [39, 30],
+          [39, 31],
+          [39, 32],
+          [39, 33],
+          [39, 34],
+          [39, 35],
+          [39, 36],
+          [39, 37],
+          [31, 36],
+          [34, 36],
+          [37, 34],
+          [27, 4],
+          [28, 4],
+          [29, 4],
+          [30, 4],
+          [31, 4],
+          [32, 5],
+          [33, 5],
+          [33, 4],
+          [34, 4],
+          [35, 4],
+          [36, 4],
+          [37, 4],
+          [38, 4],
+          [39, 4],
+          [39, 5],
+          [39, 6],
+          [39, 7],
+          [39, 8],
+          [39, 9],
+          [39, 10],
+          [39, 11],
+          [39, 12],
+          [39, 13],
+          [27, 5],
+          [27, 6],
+          [27, 7],
+          [27, 8],
+          [27, 9],
+          [27, 10],
+          [27, 11],
+          [27, 12],
+          [27, 13],
+          [28, 13],
+          [29, 13],
+          [30, 13],
+          [31, 13],
+          [32, 13],
+          [33, 13],
+          [34, 13],
+          [36, 13],
+          [37, 13],
+          [38, 13],
+          [31, 1],
+          [38, 2],
+          [35, 6],
+          [37, 9],
+          [37, 11],
+          [34, 11],
+          [35, 11],
+          [32, 11],
+          [28, 14],
+          [23, 19],
+          [16, 26],
+          [15, 16],
+          [16, 16],
+          [11, 32],
+          [31, 5],
+          [29, 10],
+          [7, 11],
+          [14, 9],
+          [40, 13]
+        ],
+        [
+          ["TH", 4, 20, 21],
+          ["Inf", 2, 20, 18],
+          ["Inf", 2, 10, 35],
+          ["Inf", 2, 33, 8],
+          ["X", 3, 7, 8],
+          ["X", 3, 12, 10],
+          ["X", 3, 29, 29],
+          ["X", 3, 33, 33],
+          ["Mono", 3, 28, 7],
+          ["EA", 4, 20, 28],
+          ["CC", 3, 21, 11],
+          ["Sc", 3, 10, 21],
+          ["Sc", 3, 29, 25],
+          ["Wiz", 3, 7, 20],
+          ["Wiz", 3, 20, 8],
+          ["Wiz", 3, 29, 14],
+          ["Wiz", 3, 17, 36],
+          ["Wiz", 3, 25, 36],
+          ["AT", 3, 10, 16],
+          ["AT", 3, 18, 5],
+          ["AT", 3, 9, 41],
+          ["AT", 3, 18, 32],
+          ["AT", 3, 25, 32],
+          ["AT", 3, 29, 22],
+          ["AT", 3, 37, 15],
+          ["AT", 3, 36, 25],
+          ["AD", 3, 10, 25],
+          ["AD", 3, 17, 12],
+          ["AD", 3, 29, 18],
+          ["AD", 3, 25, 28],
+          ["BT", 3, 4, 18],
+          ["Can", 3, 5, 15],
+          ["Can", 3, 3, 25],
+          ["Can", 3, 18, 0],
+          ["Can", 3, 33, 19],
+          ["Can", 3, 33, 23],
+          ["Can", 3, 21, 36],
+          ["Sp", 2, 18, 21],
+          ["Sp", 2, 30, 10],
+          ["Air", 2, 25, 11],
+          ["Air", 2, 18, 30],
+          ["H", 2, 6, 36],
+          ["H", 2, 14, 36],
+          ["H", 2, 14, 33],
+          ["H", 2, 23, 33],
+          ["H", 2, 33, 30],
+          ["GS", 3, 19, 41],
+          ["GS", 3, 30, 40],
+          ["GS", 3, 39, 40],
+          ["GS", 3, 40, 10],
+          ["ES", 3, 3, 22],
+          ["ES", 3, 15, 1],
+          ["ES", 3, 24, 3],
+          ["ES", 3, 37, 20],
+          ["DE", 3, 22, 40],
+          ["Mo", 3, 1, 37],
+          ["Mo", 3, 8, 1],
+          ["Mo", 3, 41, 7],
+          ["Mo", 3, 34, 39],
+          ["GM", 3, 1, 4],
+          ["GM", 3, 28, 1],
+          ["GM", 3, 41, 14],
+          ["GM", 3, 40, 35],
+          ["GM", 3, 26, 40],
+          ["GM", 3, 16, 41],
+          ["GM", 3, 12, 41],
+          ["EC", 3, 0, 1],
+          ["EC", 3, 2, 12],
+          ["EC", 3, 0, 20],
+          ["EC", 3, 1, 28],
+          ["EC", 3, 21, 0],
+          ["EC", 3, 25, 0],
+          ["EC", 3, 40, 31],
+          ["Dr", 3, 4, 1],
+          ["Dr", 3, 36, 6],
+          ["Dr", 3, 41, 22],
+          ["Camp", 4, 0, 31],
+          ["Camp", 4, 1, 40],
+          ["Camp", 4, 32, 0],
+          ["Camp", 4, 39, 0],
+          ["Lab", 3, 1, 16],
+          ["Pet", 3, 0, 24],
+          ["BS", 3, 6, 41],
+          ["Bar", 3, 7, 30],
+          ["DB", 3, 12, 0],
+          ["Hall", 4, 35, 29],
+          ["SF", 3, 41, 4],
+          ["DS", 3, 40, 25],
+          ["BH", 3, 41, 18],
+          ["F", 2, 12, 30],
+          ["F", 2, 17, 8],
+          ["F", 2, 33, 26],
+          ["F", 2, 21, 33],
+          ["BT", 3, 1, 7],
+          ["SB", 3, 30, 32],
+          ["Shop", 4, 32, 14],
+          ["BT", 3, 21, 4],
+          ["Can", 3, 24, 7]
+        ],
+        1
+      ],
+      "current": [
+        [
+          [5, 5],
+          [6, 5],
+          [7, 5],
+          [8, 5],
+          [9, 5],
+          [10, 5],
+          [11, 5],
+          [12, 5],
+          [13, 5],
+          [14, 5],
+          [15, 5],
+          [16, 5],
+          [5, 14],
+          [6, 14],
+          [7, 14],
+          [8, 14],
+          [9, 14],
+          [10, 14],
+          [11, 14],
+          [12, 14],
+          [13, 14],
+          [14, 14],
+          [15, 14],
+          [16, 14],
+          [5, 6],
+          [5, 7],
+          [5, 8],
+          [5, 9],
+          [5, 10],
+          [5, 11],
+          [5, 12],
+          [5, 13],
+          [16, 6],
+          [16, 7],
+          [16, 8],
+          [16, 9],
+          [16, 10],
+          [16, 11],
+          [16, 12],
+          [16, 13],
+          [6, 7],
+          [6, 8],
+          [6, 9],
+          [6, 10],
+          [6, 11],
+          [6, 12],
+          [6, 13],
+          [7, 7],
+          [8, 7],
+          [9, 7],
+          [10, 7],
+          [11, 7],
+          [12, 7],
+          [13, 7],
+          [9, 12],
+          [17, 17],
+          [18, 17],
+          [19, 17],
+          [20, 17],
+          [21, 17],
+          [22, 17],
+          [23, 17],
+          [24, 17],
+          [25, 17],
+          [26, 17],
+          [17, 25],
+          [18, 25],
+          [19, 25],
+          [20, 25],
+          [21, 25],
+          [22, 25],
+          [23, 25],
+          [24, 25],
+          [25, 25],
+          [26, 25],
+          [17, 18],
+          [17, 19],
+          [17, 20],
+          [17, 21],
+          [17, 22],
+          [17, 23],
+          [17, 24],
+          [26, 18],
+          [26, 19],
+          [26, 20],
+          [26, 21],
+          [26, 22],
+          [26, 23],
+          [26, 24],
+          [16, 15],
+          [17, 15],
+          [18, 15],
+          [19, 15],
+          [20, 15],
+          [21, 15],
+          [22, 15],
+          [23, 15],
+          [24, 15],
+          [25, 15],
+          [26, 15],
+          [27, 15],
+          [28, 15],
+          [14, 27],
+          [15, 27],
+          [16, 27],
+          [17, 27],
+          [18, 27],
+          [19, 27],
+          [20, 27],
+          [21, 27],
+          [22, 27],
+          [23, 27],
+          [24, 27],
+          [25, 27],
+          [26, 27],
+          [27, 27],
+          [28, 27],
+          [14, 16],
+          [14, 17],
+          [14, 18],
+          [14, 19],
+          [14, 20],
+          [14, 21],
+          [14, 22],
+          [14, 23],
+          [14, 24],
+          [14, 25],
+          [14, 26],
+          [28, 16],
+          [28, 17],
+          [28, 18],
+          [28, 19],
+          [28, 20],
+          [28, 21],
+          [28, 22],
+          [28, 23],
+          [28, 24],
+          [28, 25],
+          [28, 26],
+          [13, 16],
+          [13, 17],
+          [13, 18],
+          [13, 19],
+          [13, 20],
+          [13, 21],
+          [13, 22],
+          [13, 23],
+          [13, 24],
+          [13, 26],
+          [15, 28],
+          [5, 29],
+          [6, 29],
+          [7, 29],
+          [8, 29],
+          [5, 30],
+          [5, 31],
+          [5, 32],
+          [5, 33],
+          [5, 34],
+          [5, 35],
+          [5, 36],
+          [5, 37],
+          [5, 38],
+          [5, 39],
+          [6, 40],
+          [7, 40],
+          [8, 40],
+          [9, 40],
+          [10, 40],
+          [11, 40],
+          [12, 40],
+          [13, 40],
+          [14, 40],
+          [15, 40],
+          [16, 40],
+          [7, 39],
+          [16, 29],
+          [16, 30],
+          [16, 31],
+          [16, 32],
+          [16, 33],
+          [16, 34],
+          [16, 35],
+          [16, 36],
+          [16, 37],
+          [16, 38],
+          [16, 39],
+          [9, 29],
+          [10, 29],
+          [11, 29],
+          [12, 29],
+          [13, 29],
+          [14, 29],
+          [15, 29],
+          [9, 23],
+          [9, 24],
+          [9, 25],
+          [9, 26],
+          [9, 27],
+          [9, 28],
+          [8, 24],
+          [8, 25],
+          [8, 26],
+          [8, 27],
+          [8, 28],
+          [7, 23],
+          [8, 23],
+          [14, 28],
+          [7, 34],
+          [8, 34],
+          [10, 38],
+          [12, 35],
+          [28, 28],
+          [29, 28],
+          [30, 28],
+          [31, 28],
+          [32, 28],
+          [33, 28],
+          [34, 28],
+          [35, 28],
+          [36, 28],
+          [37, 28],
+          [38, 28],
+          [39, 28],
+          [28, 38],
+          [29, 38],
+          [30, 38],
+          [31, 38],
+          [32, 38],
+          [33, 38],
+          [34, 38],
+          [35, 38],
+          [36, 38],
+          [37, 38],
+          [38, 38],
+          [39, 38],
+          [28, 29],
+          [28, 30],
+          [28, 31],
+          [28, 32],
+          [28, 33],
+          [28, 34],
+          [28, 35],
+          [28, 36],
+          [28, 37],
+          [39, 29],
+          [39, 30],
+          [39, 31],
+          [39, 32],
+          [39, 33],
+          [39, 34],
+          [39, 35],
+          [39, 36],
+          [39, 37],
+          [31, 36],
+          [34, 36],
+          [37, 34],
+          [27, 4],
+          [28, 4],
+          [29, 4],
+          [30, 4],
+          [31, 4],
+          [32, 5],
+          [33, 5],
+          [33, 4],
+          [34, 4],
+          [35, 4],
+          [36, 4],
+          [37, 4],
+          [38, 4],
+          [39, 4],
+          [39, 5],
+          [39, 6],
+          [39, 7],
+          [39, 8],
+          [39, 9],
+          [39, 10],
+          [39, 11],
+          [39, 12],
+          [39, 13],
+          [27, 5],
+          [27, 6],
+          [27, 7],
+          [27, 8],
+          [27, 9],
+          [27, 10],
+          [27, 11],
+          [27, 12],
+          [27, 13],
+          [28, 13],
+          [29, 13],
+          [30, 13],
+          [31, 13],
+          [32, 13],
+          [33, 13],
+          [34, 13],
+          [36, 13],
+          [37, 13],
+          [38, 13],
+          [31, 1],
+          [38, 2],
+          [35, 6],
+          [37, 9],
+          [37, 11],
+          [34, 11],
+          [35, 11],
+          [32, 11],
+          [28, 14],
+          [23, 19],
+          [16, 26],
+          [15, 16],
+          [16, 16],
+          [11, 32],
+          [31, 5],
+          [29, 10],
+          [7, 11],
+          [14, 9],
+          [40, 13]
+        ],
+        [
+          ["TH", 4, 20, 21],
+          ["Inf", 2, 20, 18],
+          ["Inf", 2, 10, 35],
+          ["Inf", 2, 33, 8],
+          ["X", 3, 7, 8],
+          ["X", 3, 12, 10],
+          ["X", 3, 29, 29],
+          ["X", 3, 33, 33],
+          ["Mono", 3, 28, 7],
+          ["EA", 4, 20, 28],
+          ["CC", 3, 21, 11],
+          ["Sc", 3, 10, 21],
+          ["Sc", 3, 29, 25],
+          ["Wiz", 3, 7, 20],
+          ["Wiz", 3, 20, 8],
+          ["Wiz", 3, 29, 14],
+          ["Wiz", 3, 17, 36],
+          ["Wiz", 3, 25, 36],
+          ["AT", 3, 10, 16],
+          ["AT", 3, 18, 5],
+          ["AT", 3, 9, 41],
+          ["AT", 3, 18, 32],
+          ["AT", 3, 25, 32],
+          ["AT", 3, 29, 22],
+          ["AT", 3, 37, 15],
+          ["AT", 3, 36, 25],
+          ["AD", 3, 10, 25],
+          ["AD", 3, 17, 12],
+          ["AD", 3, 29, 18],
+          ["AD", 3, 25, 28],
+          ["BT", 3, 4, 18],
+          ["Can", 3, 5, 15],
+          ["Can", 3, 3, 25],
+          ["Can", 3, 18, 0],
+          ["Can", 3, 33, 19],
+          ["Can", 3, 33, 23],
+          ["Can", 3, 21, 36],
+          ["Sp", 2, 18, 21],
+          ["Sp", 2, 30, 10],
+          ["Air", 2, 25, 11],
+          ["Air", 2, 18, 30],
+          ["H", 2, 6, 36],
+          ["H", 2, 14, 36],
+          ["H", 2, 14, 33],
+          ["H", 2, 23, 33],
+          ["H", 2, 33, 30],
+          ["GS", 3, 19, 41],
+          ["GS", 3, 30, 40],
+          ["GS", 3, 39, 40],
+          ["GS", 3, 40, 10],
+          ["ES", 3, 3, 22],
+          ["ES", 3, 15, 1],
+          ["ES", 3, 24, 3],
+          ["ES", 3, 37, 20],
+          ["DE", 3, 22, 40],
+          ["Mo", 3, 1, 37],
+          ["Mo", 3, 8, 1],
+          ["Mo", 3, 41, 7],
+          ["Mo", 3, 34, 39],
+          ["GM", 3, 1, 4],
+          ["GM", 3, 28, 1],
+          ["GM", 3, 41, 14],
+          ["GM", 3, 40, 35],
+          ["GM", 3, 26, 40],
+          ["GM", 3, 16, 41],
+          ["GM", 3, 12, 41],
+          ["EC", 3, 0, 1],
+          ["EC", 3, 2, 12],
+          ["EC", 3, 0, 20],
+          ["EC", 3, 1, 28],
+          ["EC", 3, 21, 0],
+          ["EC", 3, 25, 0],
+          ["EC", 3, 40, 31],
+          ["Dr", 3, 4, 1],
+          ["Dr", 3, 36, 6],
+          ["Dr", 3, 41, 22],
+          ["Camp", 4, 0, 31],
+          ["Camp", 4, 1, 40],
+          ["Camp", 4, 32, 0],
+          ["Camp", 4, 39, 0],
+          ["Lab", 3, 1, 16],
+          ["Pet", 3, 0, 24],
+          ["BS", 3, 6, 41],
+          ["Bar", 3, 7, 30],
+          ["DB", 3, 12, 0],
+          ["Hall", 4, 35, 29],
+          ["SF", 3, 41, 4],
+          ["DS", 3, 40, 25],
+          ["BH", 3, 41, 18],
+          ["F", 2, 12, 30],
+          ["F", 2, 17, 8],
+          ["F", 2, 33, 26],
+          ["F", 2, 21, 33],
+          ["BT", 3, 1, 7],
+          ["SB", 3, 30, 32],
+          ["Shop", 4, 32, 14],
+          ["BT", 3, 21, 4],
+          ["Can", 3, 24, 7]
+        ],
+        1
+      ],
+      "id": 1797857986000,
+      "cal": { "horizontal": 0, "vertical": 0, "spacing": 100 }
+    }
+  </script>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id),
+      source = "<!doctype html>" + document.documentElement.outerHTML,
+      seed = JSON.parse($("seed").textContent);
+    const names = {
+      TH: "Town Hall",
+      Inf: "Inferno Tower",
+      X: "X-Bow",
+      Mono: "Monolith",
+      EA: "Eagle Artillery",
+      CC: "Clan Castle",
+      Sc: "Scattershot",
+      Wiz: "Wizard Tower",
+      AT: "Archer Tower",
+      AD: "Air Defense",
+      BT: "Bomb Tower",
+      Can: "Cannon",
+      Sp: "Spell Tower",
+      Air: "Air Sweeper",
+      H: "Builder’s Hut",
+      Mo: "Mortar",
+      F: "Hero banner",
+      GS: "Gold Storage",
+      ES: "Elixir Storage",
+      DE: "Dark Storage",
+      GM: "Gold Mine",
+      EC: "Elixir Collector",
+      Dr: "Dark Drill",
+      Camp: "Army Camp",
+      Lab: "Laboratory",
+      Pet: "Hut ?",
+      BS: "Workshop ?",
+      Bar: "Barracks ?",
+      DB: "Dark Barracks ?",
+      Hall: "Hero Hall ?",
+      Shop: "Building site ?",
+      SF: "Spell Factory ?",
+      DS: "Dark Factory ?",
+      BH: "Pet House ?",
+      "?": "Unidentified",
+    };
+    Object.assign(names, {
+      SB: "Squad Barracks",
+      Pet: "B.O.B’s Hut",
+      BS: "Blacksmith",
+      Bar: "Barracks",
+      DB: "Dark Barracks",
+      Hall: "Hero Hall",
+      Shop: "Siege Workshop",
+      SF: "Spell Factory",
+      DS: "Dark Spell Factory",
+      BH: "Pet House",
+      Tesla: "Hidden Tesla",
+      Bomb: "Bomb",
+      Giant: "Giant Bomb",
+      Spring: "Spring Trap",
+      Mine: "Seeking Air Mine",
+      Ball: "Air Bomb",
+      Skel: "Skeleton Trap",
+      Tor: "Tornado Trap",
+      Dec: "Decoration",
+    });
+    const base = seed.original,
+      key = "th15-editor-" + seed.id,
+      c = $("map"),
+      ctx = c.getContext("2d"),
+      view = $("view"),
+      undo = [],
+      redo = [],
+      sizes = Object.fromEntries(base[1].map(([k, n]) => [k, n]));
+    Object.assign(sizes, { SB: 3, Tesla: 2, Giant: 2, Tor: 1 });
+    let offsetX = 0,
+      offsetY = 0,
+      tx = 0,
+      ty = 0,
+      pixel = 1,
+      fit = 1;
+    let W,
+      B,
+      tool = "Pan",
+      sel = -1,
+      iso = true,
+      z = 1,
+      drag = null,
+      hover = null,
+      scale,
+      ox,
+      oy,
+      dx,
+      dy;
+    let edge = 1;
+    function migrate(a) {
+      if (a.length === 2) {
+        let shift =
+          a[0].every((p) => p[0] > 0) && a[1].every((p) => p[2] > 0) ? 1 : 0;
+        a[0].forEach((p) => (p[0] -= shift));
+        a[1].forEach((p) => (p[2] -= shift));
+        a.push(shift);
+      }
+      return a;
+    }
+    const pack = (window.pack = () =>
+      JSON.stringify([[...W].map((v) => v.split(",").map(Number)), B, edge]));
+    function unpack(a) {
+      migrate(a);
+      edge = a[2];
+      W = new Set(a[0].map((p) => p.join(",")));
+      B = a[1].map((b) => b.slice());
+    }
+    unpack(seed.current);
+    const alignmentKey = key + "-floor-v2",
+      defaults = { horizontal: 0, vertical: 0, spacing: 100 };
+    let cal = { ...defaults, ...seed.cal };
+    try {
+      Object.assign(
+        cal,
+        JSON.parse(localStorage.getItem(alignmentKey) || "{}"),
+      );
+    } catch {}
+    for (let [k, label, min, max, step] of [
+      ["horizontal", "Horizontal", -40, 40, 0.5],
+      ["vertical", "Vertical", -40, 40, 0.5],
+      ["spacing", "Grid size", 95, 105, 0.05],
+    ]) {
+      let row = document.createElement("label");
+      row.innerHTML =
+        label +
+        ' <strong style="float:right" id="' +
+        k +
+        'Value"></strong><input type="range" id="' +
+        k +
+        '" min="' +
+        min +
+        '" max="' +
+        max +
+        '" step="' +
+        step +
+        '">';
+      $("sliders").append(row);
+      $(k).oninput = () => {
+        cal[k] = +$(k).value;
+        adjust();
+      };
+    }
+    function values() {
+      for (let k of Object.keys(defaults)) {
+        $(k).value = cal[k];
+        $(k + "Value").textContent = cal[k] + (k === "spacing" ? "%" : " px");
+      }
+    }
+    values();
+    function adjust() {
+      values();
+      try {
+        localStorage.setItem(alignmentKey, JSON.stringify(cal));
+      } catch {}
+      $("overlay").checked = true;
+      orient(true);
+    }
+    $("alignReset").onclick = () => {
+      cal = { ...defaults };
+      adjust();
+    };
+    $("alignment").ontoggle = () => {
+      if ($("alignment").open && !$("overlay").checked) adjust();
+    };
+    try {
+      let raw = localStorage.getItem(key);
+      if (raw) {
+        unpack(JSON.parse(raw));
+        $("status").textContent = "Restored local edits";
+      }
+    } catch {}
+    function persist() {
+      try {
+        localStorage.setItem(key, pack());
+        $("status").textContent = "Saved in this browser";
+      } catch {
+        $("status").textContent = "Use Save editable copy";
+      }
+    }
+    function commit(before) {
+      if (before !== pack()) {
+        undo.push(before);
+        if (undo.length > 150) undo.shift();
+        redo.length = 0;
+        persist();
+      }
+      ui();
+    }
+    function historyStep(from, to) {
+      if (!from.length || drag) return;
+      to.push(pack());
+      unpack(JSON.parse(from.pop()));
+      sel = -1;
+      persist();
+      setTool("Move");
+    }
+    $("undo").onclick = () => historyStep(undo, redo);
+    $("redo").onclick = () => historyStep(redo, undo);
+    const color = (k) =>
+      k == "TH"
+        ? "#d4b6ff"
+        : ["Inf", "X", "Mono", "EA", "Sc", "Sp"].includes(k)
+          ? "#ffa185"
+          : ["GS", "ES", "DE", "GM", "EC", "Dr"].includes(k)
+            ? "#a0cda7"
+            : [
+                  "AT",
+                  "Wiz",
+                  "AD",
+                  "BT",
+                  "Can",
+                  "Mo",
+                  "Air",
+                  "H",
+                  "Tesla",
+                ].includes(k)
+              ? "#8bcaf2"
+              : k == "?"
+                ? "#ffd18c"
+                : "#c4cedf";
+    const find = (x, y) =>
+      B.findIndex(([, n, a, b]) => x >= a && x < a + n && y >= b && y < b + n);
+    function fits([k, n, x, y], skip = -1) {
+      if (x < 0 || y < 0 || x + n > 44 || y + n > 44) return false;
+      for (let i = x; i < x + n; i++)
+        for (let j = y; j < y + n; j++) if (W.has(i + "," + j)) return false;
+      return !B.some(
+        ([, m, a, b], i) =>
+          i !== skip && x < a + m && x + n > a && y < b + m && y + n > b,
+      );
+    }
+    function camera() {
+      let ww = iso ? 1354 : 47,
+        hh = iso ? 980 : 47;
+      scale = fit * z;
+      let mx = (ww * scale) / 2,
+        my = (hh * scale) / 2;
+      offsetX = Math.max(-mx, Math.min(mx, offsetX));
+      offsetY = Math.max(-my, Math.min(my, offsetY));
+      tx = c.width / 2 - mx + offsetX;
+      ty = c.height / 2 - my + offsetY;
+    }
+    function resize() {
+      let width = view.clientWidth,
+        height = view.clientHeight;
+      pixel = Math.min(2, devicePixelRatio || 1);
+      c.style.width = width + "px";
+      c.style.height = height + "px";
+      let w = Math.round(width * pixel),
+        h = Math.round(height * pixel);
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+      let next = Math.min(
+        (w - 4 * pixel) / (iso ? 1354 : 47),
+        (h - 4 * pixel) / (iso ? 980 : 47),
+      );
+      if (next <= 0) return;
+      offsetX *= next / fit;
+      offsetY *= next / fit;
+      fit = next;
+      camera();
+      dx = iso ? (14.023 * cal.spacing) / 100 : 1;
+      dy = iso ? (10.5253 * cal.spacing) / 100 : 1;
+      // Use the four army camp pad centers to anchor the ground plane. Scale about the village center.
+      ox = iso ? 677.53 + edge * 14.023 + cal.horizontal : 1.5;
+      oy = iso ? 29.65 + (44 + edge) * 10.5253 - 44 * dy + cal.vertical : 1.5;
+      draw();
+    }
+    function pt(x, y) {
+      return iso ? [ox + (x - y) * dx, oy + (x + y) * dy] : [ox + x, oy + y];
+    }
+    function tile(x, y, n, fill, edge = "", pad = 0.04) {
+      let a = x + pad,
+        b = y + pad,
+        l = n - 2 * pad;
+      ctx.beginPath();
+      ctx.moveTo(...pt(a, b));
+      ctx.lineTo(...pt(a + l, b));
+      ctx.lineTo(...pt(a + l, b + l));
+      ctx.lineTo(...pt(a, b + l));
+      ctx.closePath();
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (edge) {
+        ctx.lineWidth = iso ? 1.32 : 0.09;
+        ctx.strokeStyle = edge;
+        ctx.stroke();
+      }
+    }
+    function label(txt, x, y, size, ink) {
+      ctx.font = "bold " + size + "px system-ui";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = ink;
+      ctx.fillText(txt, ...pt(x, y));
+    }
+    function draw() {
+      ctx.resetTransform();
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.setTransform(scale, 0, 0, scale, tx, ty);
+      let photo = iso && $("overlay").checked && $("ref").naturalWidth,
+        blend = photo ? +$("blend").value / 100 : 0;
+      tile(0, 0, 44, "#1d3440", "", 0);
+      if (photo) {
+        ctx.globalAlpha = blend;
+        ctx.drawImage($("ref"), -165, 0, 1677, 950);
+        ctx.globalAlpha = 1;
+      }
+      for (let i = 0; i <= 44; i++) {
+        ctx.strokeStyle = photo
+          ? i % 5
+            ? "#effaff4a"
+            : "#f9ffff85"
+          : i % 5
+            ? "#9ac3d327"
+            : "#a6cdda56";
+        ctx.lineWidth = iso ? (photo ? 1.2 : 0.9) : 0.034;
+        ctx.beginPath();
+        ctx.moveTo(...pt(0, i));
+        ctx.lineTo(...pt(44, i));
+        ctx.moveTo(...pt(i, 0));
+        ctx.lineTo(...pt(i, 44));
+        ctx.stroke();
+        if (!iso && i < 44) {
+          label(i + 1, i + 0.5, -0.68, 0.61, "#adbecf");
+          label(i + 1, -0.72, i + 0.5, 0.61, "#adbecf");
+        }
+      }
+      let outline = photo && $("outlines").checked;
+      ctx.globalAlpha = outline ? 1 : 1 - blend * 0.73;
+      for (let p of W) {
+        let [x, y] = p.split(",").map(Number);
+        if (outline) {
+          tile(x, y, 1, "#29ffe02b", "#4fffe0", 0.045);
+        } else tile(x, y, 1, photo ? "#51f9ed" : "#ffc367");
+      }
+      ctx.globalAlpha = 1;
+      function block([k, n, x, y], highlight, ghost = false) {
+        ctx.globalAlpha = ghost ? 0.82 : 1 - blend * 0.85;
+        if (outline && !ghost) {
+          ctx.globalAlpha = 0.92;
+          tile(x, y, n, null, color(k), 0.025);
+        } else tile(x, y, n, color(k), highlight, 0.08);
+        ctx.globalAlpha = 1;
+        if ($("labels").checked || ghost) {
+          let size = Math.min(0.88, (n * 1.42) / k.length) * (iso ? 19 : 1);
+          if (photo) {
+            ctx.strokeStyle = "#101720";
+            ctx.lineWidth = 4;
+            ctx.font = "bold " + size + "px system-ui";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.strokeText(k, ...pt(x + n / 2, y + n / 2));
+          }
+          label(k, x + n / 2, y + n / 2, size, photo ? "white" : "#102133");
+        }
+      }
+      if (!$("only").checked)
+        B.forEach((b, i) => {
+          if (drag?.type == "move" && sel == i) return;
+          block(b, "");
+          if (i === sel) tile(b[2], b[3], b[1], "", "#fff", 0);
+        });
+      let ghost =
+        drag?.type === "move"
+          ? drag.b
+          : tool === "Add" && hover
+            ? candidate(...hover)
+            : null;
+      if (ghost) {
+        let ok = fits(ghost, tool === "Move" ? sel : -1);
+        block(ghost, "", true);
+        tile(
+          ghost[2],
+          ghost[3],
+          ghost[1],
+          ok ? "#36f4ad44" : "#ff203994",
+          ok ? "#70ffcd" : "#ff5970",
+          0,
+        );
+      } else if (hover && tool !== "Pan")
+        tile(
+          ...hover,
+          1,
+          "#ffffff20",
+          tool === "Erase" ? "#ff8b75" : "#ffffffaa",
+          0,
+        );
+    }
+    $("kind").innerHTML = Object.keys(names)
+      .sort((a, b) => names[a].localeCompare(names[b]))
+      .map(
+        (k) =>
+          '<option value="' + k + '">' + names[k] + " · " + k + "</option>",
+      )
+      .join("");
+    $("size").innerHTML = [1, 2, 3, 4, 5]
+      .map((n) => '<option value="' + n + '">' + n + " × " + n + "</option>")
+      .join("");
+    function choose(k, n = sizes[k] || 1) {
+      $("kind").value = k;
+      $("size").value = n;
+    }
+    choose("AT");
+    $("kind").onchange = () => choose($("kind").value);
+    function note(s = "") {
+      $("msg").textContent = s;
+    }
+    function ui() {
+      resize();
+      let b = B[sel],
+        adding = tool === "Add";
+      $("mode").textContent = tool;
+      $("title").textContent = b
+        ? names[b[0]]
+        : {
+            Move: "Select a building",
+            Wall: "Draw walls",
+            Erase: "Remove walls",
+            Add: "Place a building",
+            Pan: "Move the map",
+          }[tool];
+      $("hint").textContent = b
+        ? "Column " +
+          (b[2] + 1) +
+          " · Row " +
+          (b[3] + 1) +
+          " · " +
+          b[1] +
+          " × " +
+          b[1] +
+          ". Drag or use arrow keys to nudge."
+        : {
+            Move: "Drag buildings to move them or drag open ground to pan. Scroll to zoom.",
+            Add: "Choose a type, then click the map to place it. Press Esc to finish.",
+            Wall: "Drag across empty tiles. Hold Shift for a straight line. Right-drag to erase.",
+            Erase:
+              "Drag over walls to remove them. Delete buildings in Move mode.",
+            Pan: "Scroll to zoom at the pointer. Left-drag anywhere to pan. Click the percentage to recenter. Choose Move to edit buildings.",
+          }[tool];
+      $("form").hidden = !adding && !b;
+      $("actions").hidden = !b;
+      if (b) choose(b[0], b[1]);
+      $("undo").disabled = !undo.length;
+      $("redo").disabled = !redo.length;
+      $("counts").textContent =
+        W.size + " walls   ·   " + B.length + " objects   ·   44 × 44";
+      $("iso").classList.toggle("on", iso);
+      $("flat").classList.toggle("on", !iso);
+      for (let e of $("tools").children)
+        e.classList.toggle("on", e.dataset.t === tool);
+      $("legend").replaceChildren();
+      for (let k in names) {
+        let el = document.createElement("button");
+        el.innerHTML =
+          '<b style="color:' +
+          color(k) +
+          '">' +
+          k +
+          " × " +
+          B.filter((b) => b[0] == k).length +
+          "</b>" +
+          names[k];
+        el.onclick = () => {
+          choose(k);
+          setTool("Add");
+        };
+        $("legend").append(el);
+      }
+      c.style.cursor =
+        tool === "Pan" ? "grab" : tool === "Move" ? "grab" : "crosshair";
+      draw();
+    }
+    function setTool(t) {
+      tool = t;
+      sel = -1;
+      note();
+      if (["Move", "Add"].includes(t)) $("only").checked = false;
+      ui();
+    }
+    $("tools").onclick = (e) => {
+      if (e.target.dataset.t) setTool(e.target.dataset.t);
+    };
+    function change(b) {
+      if (sel < 0) return;
+      if (!fits(b, sel)) {
+        note("Blocked. Clear space or choose a smaller footprint.");
+        return;
+      }
+      let old = pack();
+      B[sel] = b;
+      note();
+      commit(old);
+    }
+    $("apply").onclick = () =>
+      change([$("kind").value, +$("size").value, ...B[sel].slice(2)]);
+    $("duplicate").onclick = () => setTool("Add");
+    $("remove").onclick = () => {
+      if (sel < 0) return;
+      let old = pack();
+      B.splice(sel, 1);
+      sel = -1;
+      note();
+      commit(old);
+    };
+    function candidate(x, y) {
+      let n = +$("size").value,
+        o = Math.floor((n - 1) / 2);
+      return [$("kind").value, n, x - o, y - o];
+    }
+    function cell(e) {
+      let r = c.getBoundingClientRect(),
+        a =
+          ((((e.clientX - r.left) * c.width) / r.width - tx) / scale - ox) / dx,
+        b =
+          ((((e.clientY - r.top) * c.height) / r.height - ty) / scale - oy) /
+          dy;
+      return [
+        Math.floor(iso ? (b + a) / 2 : a),
+        Math.floor(iso ? (b - a) / 2 : b),
+      ];
+    }
+    const inside = ([x, y]) => x >= 0 && x < 44 && y >= 0 && y < 44;
+    function paint(p, shift) {
+      let [x, y] = drag.last,
+        [a, b] = p;
+      if (shift) {
+        [x, y] = drag.start;
+        unpack(JSON.parse(drag.old));
+        if (Math.abs(a - x) > Math.abs(b - y)) b = y;
+        else a = x;
+      }
+      function dot() {
+        if (!inside([x, y])) return;
+        let key = x + "," + y;
+        if (drag.type === "Erase") W.delete(key);
+        else if (find(x, y) < 0) W.add(key);
+        else note("A building occupies that tile.");
+      }
+      dot();
+      while (x !== a || y !== b) {
+        if (Math.abs(x - a) > Math.abs(y - b)) x += Math.sign(a - x);
+        else y += Math.sign(b - y);
+        dot();
+      }
+      drag.last = [a, b];
+      draw();
+    }
+    c.oncontextmenu = (e) => e.preventDefault();
+    c.onpointerdown = (e) => {
+      if (drag) return;
+      note();
+      let p = cell(e),
+        [x, y] = p;
+      hover = inside(p) ? p : null;
+      if (
+        e.button === 1 ||
+        (e.button === 0 &&
+          (tool === "Pan" || (tool === "Move" && (!hover || find(x, y) < 0))))
+      ) {
+        drag = {
+          type: "pan",
+          x: e.clientX,
+          y: e.clientY,
+          ox: offsetX,
+          oy: offsetY,
+        };
+        c.style.cursor = "grabbing";
+        hover = null;
+        draw();
+      } else if (!hover) return;
+      else if (tool === "Wall" || tool === "Erase" || e.button === 2) {
+        drag = {
+          type: e.button === 2 ? "Erase" : tool,
+          last: p,
+          start: p,
+          old: pack(),
+        };
+        paint(p, e.shiftKey);
+      } else if (tool === "Add") {
+        let b = candidate(x, y);
+        if (fits(b)) {
+          let old = pack();
+          B.push(b);
+          hover = null;
+          commit(old);
+        } else note("Occupied or outside the grid.");
+        return;
+      } else {
+        sel = find(x, y);
+        ui();
+        if (sel < 0) return;
+        let b = B[sel];
+        drag = { type: "move", b: b.slice(), x: x - b[2], y: y - b[3] };
+      }
+      c.setPointerCapture(e.pointerId);
+      drag.id = e.pointerId;
+    };
+    c.onpointermove = (e) => {
+      if (drag && drag.id !== e.pointerId) return;
+      let p = cell(e);
+      hover = inside(p) ? p : null;
+      $("coords").textContent = hover
+        ? "Column " + (p[0] + 1) + " · Row " + (p[1] + 1)
+        : "";
+      if (drag?.type === "pan") {
+        offsetX = drag.ox + (e.clientX - drag.x) * pixel;
+        offsetY = drag.oy + (e.clientY - drag.y) * pixel;
+        hover = null;
+        camera();
+        draw();
+        return;
+      }
+      if (tool === "Move")
+        c.style.cursor = drag
+          ? "grabbing"
+          : hover && find(...hover) >= 0
+            ? "move"
+            : "grab";
+      if (drag?.type === "move") {
+        drag.b[2] = p[0] - drag.x;
+        drag.b[3] = p[1] - drag.y;
+      } else if (drag) paint(p, e.shiftKey);
+      draw();
+    };
+    c.onpointerup = (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      c.onpointermove(e);
+      let d = drag;
+      drag = null;
+      hover = null;
+      if (d.type === "pan") {
+        if (tool === "Move" && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 3)
+          sel = -1;
+        ui();
+        return;
+      }
+      if (d.type === "move") {
+        c.style.cursor = "move";
+        change(d.b);
+      } else if (d.old) commit(d.old);
+      draw();
+    };
+    function cancel() {
+      if (drag?.type === "pan") c.style.cursor = "grab";
+      if (drag?.old) unpack(JSON.parse(drag.old));
+      drag = null;
+      hover = null;
+      draw();
+    }
+    c.onpointercancel = cancel;
+    c.onlostpointercapture = () => {
+      if (drag) cancel();
+    };
+    c.onpointerleave = () => {
+      if (!drag) {
+        hover = null;
+        draw();
+      }
+    };
+    document.onkeydown = (e) => {
+      if ($("photo").open) return;
+      if (e.key === "Escape") {
+        cancel();
+        setTool("Move");
+        return;
+      }
+      if (drag || e.target.matches("select,input")) return;
+      let key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(key)) {
+        e.preventDefault();
+        $(key === "y" || e.shiftKey ? "redo" : "undo").click();
+        return;
+      }
+      if (sel < 0) return;
+      let d = {
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+      }[e.key];
+      if (d) {
+        e.preventDefault();
+        let [k, n, x, y] = B[sel];
+        change([k, n, x + d[0], y + d[1]]);
+      }
+      if (e.key === "Delete") $("remove").click();
+    };
+    function orient(v) {
+      if (v !== iso) offsetX = offsetY = 0;
+      iso = v;
+      if (!v) $("overlay").checked = false;
+      hover = null;
+      resize();
+      ui();
+    }
+    $("flat").onclick = () => {
+      if ($("overlay").checked) $("labels").checked = true;
+      orient(false);
+    };
+    $("iso").onclick = () => orient(true);
+    $("overlay").onchange = () => {
+      $("labels").checked = !$("overlay").checked;
+      orient(true);
+    };
+    $("blend").oninput = () => {
+      $("overlay").checked = true;
+      orient(true);
+    };
+    $("only").onchange = () => {
+      if ($("only").checked) setTool("Wall");
+      else draw();
+    };
+    $("labels").onchange = () => {
+      draw();
+    };
+    $("outlines").onchange = () => {
+      if ($("outlines").checked) $("overlay").checked = true;
+      orient(true);
+    };
+    $("ref").onclick = () => {
+      $("photo").querySelector("img").src = $("ref").src;
+      $("photo").showModal();
+    };
+    function zoom(t, x = 0, y = 0, reset = false) {
+      if (drag) return;
+      let next = Math.max(0.5, Math.min(8, t)),
+        ratio = next / z;
+      offsetX = reset ? 0 : x + (offsetX - x) * ratio;
+      offsetY = reset ? 0 : y + (offsetY - y) * ratio;
+      z = next;
+      hover = null;
+      camera();
+      $("zoom").textContent = Math.round(z * 100) + "%";
+      draw();
+    }
+    c.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        if (drag || !e.deltaY) return;
+        let r = c.getBoundingClientRect(),
+          delta =
+            e.deltaY *
+            (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? r.height : 1);
+        let factor = Math.exp(
+          Math.max(
+            -0.52,
+            Math.min(0.52, -delta * (e.ctrlKey ? 0.009 : 0.0021)),
+          ),
+        );
+        zoom(
+          z * factor,
+          ((e.clientX - r.left) / r.width - 0.5) * c.width,
+          ((e.clientY - r.top) / r.height - 0.5) * c.height,
+        );
+      },
+      { passive: false },
+    );
+    $("zoom").onclick = () => zoom(1, 0, 0, true);
+    $("plus").onclick = () => zoom(z * 1.35);
+    $("minus").onclick = () => zoom(z / 1.35);
+    function download(blob, name) {
+      let a = document.createElement("a");
+      a.download = "TH15-" + name;
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+    $("save").onclick = () => {
+      let out = source.replace(
+        $("seed").textContent,
+        JSON.stringify({
+          original: base,
+          current: JSON.parse(pack()),
+          cal,
+          id: Date.now(),
+        }),
+      );
+      download(new Blob([out], { type: "text/html" }), "edited.html");
+    };
+    $("data").onclick = () =>
+      download(new Blob([pack()], { type: "application/json" }), "layout.json");
+    $("png").onclick = () => {
+      let i = sel,
+        h = hover;
+      sel = -1;
+      hover = null;
+      let w = c.width,
+        a = c.height,
+        r = scale;
+      tx = ty = 0;
+      scale = 2400 / (iso ? 1354 : 47);
+      c.width = 2400;
+      c.height = iso ? 1737 : 2400;
+      draw();
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = "#101d29";
+      ctx.fillRect(0, 0, 1400, 1000);
+      c.toBlob((b) => download(b, "map.png"));
+      c.width = w;
+      c.height = a;
+      scale = r;
+      camera();
+      sel = i;
+      hover = h;
+      draw();
+    };
+    $("reset").onclick = () => {
+      if (confirm("Restore your corrected layout? You can undo this.")) {
+        let old = pack();
+        unpack(base);
+        setTool("Move");
+        commit(old);
+      }
+    };
+    $("load").onclick = () => $("file").click();
+    $("file").onchange = async (e) => {
+      let file = e.target.files[0];
+      if (!file) return;
+      let old = pack();
+      try {
+        let raw = await file.text(),
+          saved = raw.match(
+            /<script type="application\/json" id="seed">([^<]+)/i,
+          );
+        let [walls, objects, border] = migrate(
+          saved ? JSON.parse(saved[1]).current : JSON.parse(raw),
+        );
+        if (border !== 0 && border !== 1) throw Error();
+        edge = border;
+        if (!Array.isArray(walls) || !Array.isArray(objects)) throw Error();
+        W = new Set();
+        B = [];
+        for (let p of walls) {
+          if (
+            !Array.isArray(p) ||
+            p.length !== 2 ||
+            !p.every(Number.isInteger) ||
+            !inside(p)
+          )
+            throw Error();
+          W.add(p.join(","));
+        }
+        for (let b of objects) {
+          if (
+            !Array.isArray(b) ||
+            b.length !== 4 ||
+            typeof b[0] !== "string" ||
+            !Object.hasOwn(names, b[0]) ||
+            !b.slice(1).every(Number.isInteger) ||
+            b[1] < 1 ||
+            b[1] > 5 ||
+            !fits(b)
+          )
+            throw Error();
+          B.push(b);
+        }
+        setTool("Move");
+        commit(old);
+      } catch {
+        unpack(JSON.parse(old));
+        note("Invalid layout. Your project is unchanged.");
+      }
+      e.target.value = "";
+    };
+    new ResizeObserver(resize).observe(view);
+    $("ref").onload = draw;
+    resize();
+    ui();
+  </script>
+</html>

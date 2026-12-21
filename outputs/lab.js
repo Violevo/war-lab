@@ -1,0 +1,666 @@
+"use strict";
+const $ = (s) => document.getElementById(s),
+  field = $("field"),
+  ctx = field.getContext("2d"),
+  modal = $("modal"),
+  modes = ["Watch", "Guided", "Solo"],
+  clone = structuredClone;
+const esc = (s) =>
+    String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll('"', "&quot;"),
+  clock = (t) =>
+    Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0"),
+  stars = (n) =>
+    '<span style="color:#ffc451">' +
+    "★".repeat(n) +
+    '</span><span style="color:#68606d">' +
+    "★".repeat(3 - n) +
+    "</span>";
+let animations = [],
+  session,
+  types,
+  bmap,
+  cat,
+  assets = {},
+  units = {},
+  cfg = JSON.parse(
+    localStorage.warSettings ||
+      '{"seed":101,"title":"TH15 · Citadel","attacker":{"townHall":15,"wardenMode":"air"}}',
+  ),
+  historyList = JSON.parse(localStorage.nativeHistory || "[]");
+let mode = 0,
+  rank = 0,
+  results = [],
+  plan = [],
+  groups = [],
+  pos = 0,
+  cards = [],
+  selected = 0,
+  live = false,
+  playing = false,
+  finished = false,
+  pending = false,
+  epoch = 0,
+  speed = 1,
+  state = {},
+  prev = {},
+  last = 0,
+  credit = 0,
+  startMs = 0,
+  lag = 100,
+  log = [],
+  queue = [],
+  recorded = false,
+  stopAt = 11250,
+  drawNeeded = true,
+  press = null,
+  mouse = null,
+  grid = false,
+  z = 1,
+  ox = 0,
+  oy = 0,
+  scale = 1,
+  cx = 0,
+  cy = 0,
+  bursts = [],
+  layoutItems = [],
+  busy = false;
+const img = (k) => {
+  if (!assets[k]) {
+    let a = (assets[k] = new Image());
+    a.onload = () => (drawNeeded = true);
+    a.src = "/art/" + k + ".webp";
+  }
+  return assets[k];
+};
+const msg = (s) => ($("toast").textContent = s);
+function error(e) {
+  busy = playing = false;
+  msg(e.message || String(e));
+  console.error(e);
+}
+window.addEventListener("unhandledrejection", (e) => error(e.reason));
+async function api(route, data) {
+  const r = await fetch(
+    route,
+    data
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        }
+      : {},
+  );
+  const v = await r.json();
+  if (!r.ok) throw Error(v.error || "Engine request failed");
+  return v;
+}
+const post = (p, o = {}) => api("/lab/" + p, { id: session?.id, ...o });
+const unit = (a) =>
+  units[a.source_id] || { name: String(a.source_id), id: a.source_id };
+const label = (a) =>
+  a.kind == "hero_ability"
+    ? unit(a).name + " ability"
+    : a.kind == "siege_release"
+      ? "Release siege"
+      : unit(a).name;
+const tick = (a) => a.tick ?? Math.ceil(a.second * 62.5);
+const power = (a) => ["hero_ability", "siege_release"].includes(a.kind);
+function where(a) {
+  if (power(a)) return "Tap the card";
+  let x = a.x - a.y,
+    y = (a.x + a.y - 49) * 0.75;
+  return Math.hypot(x, y) < 6
+    ? "Core"
+    : (Math.round((Math.atan2(x, -y) * 6) / Math.PI + 12) % 12 || 12) +
+        " o’clock";
+}
+function modalBox(title, body, wide = false) {
+  modal.style.width = wide ? "97vw" : "";
+  modal.innerHTML =
+    "<div class=row><h2 class=sp>" +
+    title +
+    '</h2><button onclick="modal.close()">×</button></div>' +
+    body;
+  if (!modal.open) modal.showModal();
+}
+function showDeck() {
+  $("deck").innerHTML = cards
+    .map(
+      (a, j) =>
+        '<button class="' +
+        a.kind +
+        (selected == j ? " on" : "") +
+        (power(a) ? " power" : "") +
+        '" title="' +
+        esc(label(a)) +
+        " · Level " +
+        a.level +
+        '" ' +
+        (!a.count ? "disabled" : "") +
+        ' onclick="choose(' +
+        j +
+        ')"><img src="/art/i' +
+        unit(a).id +
+        '.webp" onerror="this.style.visibility=\'hidden\'"><b>' +
+        (power(a) ? "⚡" : "×" + a.count) +
+        "</b><span>" +
+        (power(a)
+          ? "Activate"
+          : esc(
+              unit(a)
+                .name.replace("Grand ", "")
+                .replace("Archer Queen", "Queen")
+                .replace("Royal Champion", "Champion")
+                .replace("Dragon Duke", "Duke")
+                .replace("Dragon Rider", "Rider")
+                .replace("Battle Blimp", "Blimp"),
+            )) +
+        "</span></button>",
+    )
+    .join("");
+}
+function choose(j) {
+  if (busy || finished || !cards[j]?.count) return;
+  selected = j;
+  showDeck();
+  if (mode && power(cards[j])) deploy(null);
+  drawNeeded = true;
+}
+function schedule(list) {
+  plan = clone(list);
+  groups = [];
+  for (let a of plan) {
+    let q = groups.at(-1);
+    if (
+      !q ||
+      q.kind != a.kind ||
+      q.source_id != a.source_id ||
+      tick(a) - tick(q.list.at(-1)) > 75 ||
+      a.kind == "spell"
+    )
+      groups.push((q = { ...a, list: [], used: 0 }));
+    for (let j = 0; j < a.count; j++) q.list.push({ ...a, count: 1 });
+  }
+  pos = 0;
+}
+function coaching() {
+  if (mode != 1 || finished) return;
+  let a = current();
+  if (!a) {
+    $("hint").textContent = "All orders placed. Watch the remaining cleanup.";
+    return;
+  }
+  let text = power(a)
+    ? "Tap the glowing card to activate."
+    : a.kind == "spell"
+      ? "Cast inside the marked ring."
+      : groups[pos].list.length > 1
+        ? "Press and hold the first marker to follow this wave."
+        : "Deploy on the numbered marker.";
+  $("hint").textContent = clock(a.second) + " · " + label(a) + " — " + text;
+}
+function actions() {
+  $("action").innerHTML = busy
+    ? ""
+    : finished
+      ? '<button onclick="reset(mode)">Retry</button><button class=primary onclick="review()">Review</button>'
+      : mode == 2
+        ? '<button onclick="reset(2)">Restart</button><button class=primary onclick="end()">End attack</button>'
+        : '<button onclick="reset(mode)" title="Reset">↻</button><button class=primary onclick="toggle()">' +
+          (playing
+            ? "Ⅱ Pause"
+            : live
+              ? "▶ Resume"
+              : mode
+                ? "Start guided"
+                : "▶ Watch attack") +
+          '</button><button onclick="speed=speed==1?2:speed==2?4:speed==4?0.5:1;actions()">' +
+          speed +
+          "×</button>";
+}
+function steps() {
+  let rows = mode == 2 ? log.slice().reverse() : groups;
+  $("label").textContent = mode == 2 ? "DEPLOYMENT LOG" : "DEPLOYMENT ORDER";
+  $("count").textContent = rows.length + (mode == 2 ? " drops" : " steps");
+  $("steps").innerHTML =
+    rows
+      .map(
+        (a, j) =>
+          '<div class="row step ' +
+          (mode != 2 && pos == j ? "active" : "") +
+          '"><b>' +
+          clock(tick(a) * 0.016) +
+          '</b><img src="/art/i' +
+          unit(a).id +
+          '.webp"><div class=sp>' +
+          (a.list?.length > 1 ? a.list.length + " × " : "") +
+          esc(label(a)) +
+          "<br><small>" +
+          where(a) +
+          "</small></div><small>" +
+          (mode == 2 ? "" : j < pos ? "✓" : j + 1) +
+          "</small></div>",
+      )
+      .join("") || "<p>Deploy your first unit to start.</p>";
+  let cur = $("steps").querySelector(".active");
+  if (cur) $("steps").scrollTop = cur.offsetTop - 10;
+}
+function reset(m, custom = null, endTick = 11250) {
+  if (busy || (!custom && !results.length && m != 2)) return;
+  epoch++;
+  mode = m;
+  playing = live = finished = press = pending = false;
+  queue = [];
+  state = { t: 0, stars: 0, pct: 0, actors: [] };
+  prev = state;
+  speed = 1;
+  credit = 0;
+  bursts = [];
+  log = [];
+  recorded = !!custom;
+  stopAt = endTick;
+  schedule(custom || results[rank]?.plan || []);
+  for (let i of layoutItems) {
+    i.hp = 1;
+    i.hit = -100;
+  }
+  cards = clone(session.cards).map((a) => ({
+    ...a,
+    level:
+      Object.values(session.composition)
+        .filter(Array.isArray)
+        .flat()
+        .find((r) => r.id === a.source_id)?.level || 1,
+  }));
+  selected =
+    m == 2
+      ? 0
+      : Math.max(
+          0,
+          cards.findIndex((a) => a.source_id == plan[0]?.source_id),
+        );
+  $("modes").innerHTML = modes
+    .map(
+      (n, i) =>
+        "<button " +
+        (!results.length && i < 2 ? "disabled " : "") +
+        'class="' +
+        (i == m ? "on" : "") +
+        '" onclick="reset(' +
+        i +
+        ')">' +
+        n +
+        "</button>",
+    )
+    .join("");
+  let r = results[rank];
+  $("result").innerHTML = recorded
+    ? "<b>Recorded attempt</b><p>Replaying your inputs</p>"
+    : r
+      ? "<div class=row><b>" +
+        esc(r.name) +
+        '</b><div class=sp></div><button onclick="compare()">Plans</button></div>' +
+        (m == 2
+          ? "<small>Solo · No guidance</small>"
+          : "<p>" +
+            stars(r.stars) +
+            " " +
+            r.pct +
+            "% · Saved run</p><small>" +
+            where(plan[0]) +
+            " entry · Seed " +
+            session.seed +
+            " · " +
+            (cfg.hidden ? "Estimated traps" : "Layout only") +
+            "</small>")
+      : '<b>Free practice</b><p>Play Solo or open a saved plan with its base and army.</p><button onclick="compare()">Saved plans ↗</button>';
+  $("hint").textContent = [
+    "Watch native playback. Select Guided to rehearse the same sequence.",
+    "Follow each marker. Hold for a wave. Tap a glowing hero card to use its ability.",
+    "Click or hold on the field to deploy. Tap a hero again for its ability. Right-drag to pan.",
+  ][m];
+  msg("");
+  showDeck();
+  steps();
+  actions();
+  coaching();
+  if (m === 0 && !recorded && r?.note) $("hint").textContent = r.note;
+  drawNeeded = true;
+}
+async function prepare(options = cfg) {
+  if (busy) return;
+  busy = true;
+  epoch++;
+  playing = false;
+  msg("Loading native battle…");
+  $("action").innerHTML = "";
+  $("modes").innerHTML = "";
+  try {
+    session = await post("prepare", options);
+    cfg = options;
+    if (cfg.army && !cfg.armyName) cfg.armyName = "Loaded army";
+    localStorage.warSettings = JSON.stringify(cfg);
+    layoutItems = session.items.map((a, j) => ({
+      ...a,
+      j,
+      n: types[a.key].width,
+      x: a.x + 3 + types[a.key].width / 2,
+      y: a.y + 3 + types[a.key].height / 2,
+      hp: 1,
+      im: null,
+    }));
+    let walls = new Set(
+      layoutItems.filter((i) => i.key == "Wall").map((i) => i.x + i.y * 100),
+    );
+    for (let i of layoutItems) {
+      if (i.key == "Wall") {
+        let mask =
+          +walls.has(i.x - 1 + i.y * 100) +
+          2 * walls.has(i.x + (i.y - 1) * 100);
+        i.mask = mask;
+      }
+      i.im = buildingArt(i);
+      i.secret = session.secret.includes(i.j);
+    }
+    layoutItems.sort((a, b) => a.x + a.y - b.x - b.y);
+    $("base").innerHTML =
+      "<b>" +
+      esc(cfg.title) +
+      "</b><br><small>TH" +
+      session.th +
+      " army · " +
+      session.items.filter((i) => i.key == "Wall").length +
+      " walls · " +
+      layoutItems.filter(
+        (i) => editable(i) && !cfg.confirmed?.includes(address(i)),
+      ).length +
+      " estimated</small>";
+    resetView();
+    results = session.plans;
+    rank = Math.max(
+      0,
+      results.findIndex((r) => r.id == cfg.planId),
+    );
+    busy = false;
+    reset(results.length ? 0 : 2);
+  } catch (e) {
+    error(e);
+    $("result").textContent = e.message;
+    $("action").innerHTML =
+      '<button onclick="prepare()">Restore previous</button>';
+  }
+}
+function current() {
+  return groups[pos]?.list[groups[pos].used];
+}
+function advance() {
+  let q = groups[pos];
+  if (!q) return;
+  if (++q.used == q.list.length) {
+    pos++;
+    steps();
+  }
+  if (current())
+    selected = Math.max(
+      0,
+      cards.findIndex((c) => c.source_id == current().source_id),
+    );
+}
+function consume(a) {
+  let c = cards.find((c) => c.source_id === a.source_id && c.kind == a.kind);
+  if (!c) return;
+  if (c.kind == "hero" || c.kind == "siege") {
+    c.kind = c.kind == "hero" ? "hero_ability" : "siege_release";
+    c.count = 1;
+  } else c.count--;
+}
+async function begin() {
+  if (pending || busy || finished) return;
+  const ver = epoch;
+  pending = true;
+  try {
+    let s = await post("start");
+    if (ver != epoch) return;
+    live = true;
+    applyState(s);
+    playing = true;
+    actions();
+    last = performance.now();
+  } finally {
+    if (ver == epoch) pending = false;
+  }
+}
+function toggle() {
+  if (!live) return begin();
+  playing = !playing;
+  press = null;
+  actions();
+}
+function applyState(s) {
+  prev = state;
+  state = s;
+  lag = Math.max(16, Math.min(180, ((s.t - prev.t) * 16) / speed));
+  startMs = performance.now();
+  let health = new Map(s.hp.map((a) => [a[0], a]));
+  for (let i of layoutItems) {
+    let h = health.get(i.j);
+    if (!h || !h[2]) continue;
+    if (i.hp > 0 && h[1] <= 0) bursts.push({ ...i, time: startMs });
+    i.hp = h[1] / h[2];
+  }
+  drawNeeded = true;
+}
+function deploy(p) {
+  if (
+    !mode ||
+    busy ||
+    finished ||
+    !cards[selected]?.count ||
+    queue.length ||
+    (pending && mode == 1)
+  )
+    return;
+  let a = cards[selected],
+    q = current();
+  if (mode == 1) {
+    if (!q || q.source_id != a.source_id || q.kind != a.kind) {
+      msg("Select " + (q ? label(q) : "the next unit"));
+      return;
+    }
+    if (
+      tick(q) > state.t ||
+      (!power(a) &&
+        !press?.snap &&
+        (!p || Math.hypot(p.x - q.x - 0.5, p.y - q.y - 0.5) > 2))
+    )
+      return;
+    if (press) press.snap = true;
+    queue.push({ ...q });
+  } else {
+    if (
+      !power(a) &&
+      (!p || Math.max(Math.abs(p.x - 25), Math.abs(p.y - 25)) >= 25)
+    ) {
+      msg("Choose a tile inside the battlefield");
+      return;
+    }
+    queue.push({
+      kind: a.kind,
+      source_id: a.source_id,
+      x: Math.floor(p?.x || 0),
+      y: Math.floor(p?.y || 0),
+      count: 1,
+    });
+  }
+  if (!live) begin();
+  else if (!playing) {
+    playing = true;
+    actions();
+  }
+}
+async function pump() {
+  if (!playing || pending || finished || !live) return;
+  let t = state.t,
+    q = current(),
+    cmd = [],
+    target = t + Math.min(24, Math.floor(credit / 16));
+  if (mode == 1 && q && t >= tick(q) && !queue.length) {
+    if (press?.snap) deploy(press.p);
+    if (!queue.length) {
+      credit = 0;
+      msg(
+        (power(q) ? "Activate " : "Deploy ") +
+          label(q) +
+          " · " +
+          (groups[pos].list.length - groups[pos].used) +
+          " left",
+      );
+      return;
+    }
+  }
+  if (mode == 0 && q && t >= tick(q)) {
+    for (let i = pos; i < groups.length; i++) {
+      let a = groups[i];
+      for (let u of a.list.slice(a.used)) {
+        if (tick(u) > t) break;
+        cmd.push(u);
+      }
+      if (tick(a.list.at(-1)) != t) break;
+    }
+  } else if (mode == 1 && queue.length) {
+    cmd.push(queue.shift());
+    let group = groups[pos];
+    if (press?.snap)
+      for (let a of group.list.slice(group.used + 1)) {
+        if (tick(a) != t) break;
+        cmd.push(a);
+      }
+  } else if (mode == 2 && queue.length) cmd.push(queue.shift());
+  if (mode != 2 && q) {
+    let next = groups
+      .slice(pos)
+      .flatMap((a) => a.list.slice(a.used))
+      .find((a) => tick(a) > t);
+    if (cmd.length) target = t + 1;
+    else if (tick(q) > t) target = Math.min(target, tick(q));
+    else if (next) target = Math.min(target, tick(next));
+  }
+  target = Math.min(stopAt, Math.max(t + (cmd.length ? 1 : 0), target));
+  if (target <= t) {
+    if (t >= stopAt) end();
+    return;
+  }
+  let ver = epoch;
+  pending = true;
+  credit = Math.max(0, credit - (target - t) * 16);
+  try {
+    let s = await post("step", { target, actions: cmd });
+    if (ver != epoch || finished) return;
+    for (let [j, a] of cmd.entries()) {
+      if (j < s.ok.length && s.ok[j] !== false) {
+        consume(a);
+        log.push({ ...a, tick: t, second: t * 0.016, count: 1 });
+        msg("");
+      } else if (mode != 2) {
+        throw Error(
+          "Native engine rejected " +
+            label(a) +
+            " at " +
+            clock(t * 0.016) +
+            ". Reset or choose another plan.",
+        );
+      } else msg("Deployment rejected · Try another tile");
+      if (mode != 2) {
+        let old = pos;
+        advance();
+        if (pos != old) press = null;
+      }
+    }
+    if (cmd.length) {
+      showDeck();
+      coaching();
+      if (mode == 2) steps();
+    }
+    applyState(s);
+    if (mode == 1 && current() && tick(current()) > s.t)
+      msg(
+        "In " +
+          Math.ceil((tick(current()) - s.t) * 0.016) +
+          "s · " +
+          label(current()),
+      );
+    if (s.done || s.t >= stopAt || s.pct == 100) end();
+  } catch (e) {
+    error(e);
+    actions();
+  } finally {
+    if (ver == epoch) pending = false;
+  }
+}
+function frame(now) {
+  if (playing) {
+    credit = Math.min(420, credit + (now - last) * speed);
+    pump();
+  }
+  last = now;
+  if (drawNeeded || playing || bursts.length) {
+    draw(now);
+    drawNeeded = false;
+  }
+  requestAnimationFrame(frame);
+}
+function end() {
+  if (finished) return;
+  playing = false;
+  finished = true;
+  press = null;
+  msg("");
+  actions();
+  drawNeeded = true;
+  if (mode && log.length) {
+    historyList.unshift({
+      mode,
+      t: state.t,
+      pct: state.pct,
+      stars: state.stars,
+      date: new Date().toLocaleString(),
+      log,
+      rank,
+      planId: results[rank]?.id,
+      key: key(),
+    });
+    historyList = historyList.slice(0, 50);
+    localStorage.nativeHistory = JSON.stringify(historyList);
+  }
+  post("close").catch(() => {});
+  review();
+}
+async function init() {
+  [levelArt, referenceLevels] = await Promise.all([
+    api("/art/levels.json"),
+    api("/reference-levels"),
+  ]);
+  if (!cfg.levels) cfg.levels = cfg.layout ? {} : referenceLevels;
+
+  requestAnimationFrame(frame);
+  let [t, b, c] = await Promise.all([
+    api("/types"),
+    api("/art/b.json"),
+    api("/api/army-catalogue"),
+  ]);
+  types = Object.fromEntries(Object.values(t).map((a) => [a.name, a]));
+  bmap = b;
+  cat = c.groups;
+  for (let group of ["units", "heroes", "sieges", "spells"])
+    for (let a of cat[group])
+      units[a.id] = { name: a.name, id: a.nativeId || a.id };
+  animations = await api("/artlist");
+  for (let id of animations) img(id);
+  img("ruins");
+  for (let i = 1; i <= 3; i++) img("wall" + i);
+  await prepare();
+}
+window.addEventListener("DOMContentLoaded", init);

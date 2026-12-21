@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><link rel="icon" href="/playground-logo.svg" /><title>War Lab</title><meta name="viewport" content="width=device-width,initial-scale=1" /><link
+    rel="stylesheet"
+    href="/ui/style.css"
+  />
+  <header>
+    <svg width="34" height="39" viewBox="0 0 34 39">
+      <path fill="#adfa67" d="M1 2H33V20Q32 30 17 38Q2 30 1 20Z" />
+      <path
+        fill="#10151c"
+        d="M5 9H10L13 21L17 12L21 21L24 9H29L24 25L20 28L17 21L14 28L10 25Z"
+      /></svg
+    ><strong>WAR <em>LAB</em></strong
+    ><small> / &nbsp; War practice</small><span class="sp"></span
+    ><button onclick="library()">Import base</button
+    ><button onclick="editor()">Base editor</button
+    ><button onclick="levelMode()">Levels</button
+    ><button onclick="roster()">Army</button
+    ><button onclick="compare()">Plans</button
+    ><button onclick="historyView()">History</button
+    ><button onclick="help()">?</button>
+  </header>
+  <main>
+    <article>
+      <section>
+        <canvas id="field"></canvas>
+        <div class="hud" id="base"></div>
+        <div class="hud right row">
+          <span id="clock">3:00</span><span id="score"></span>
+        </div>
+        <nav>
+          <button id="range" title="Show grid">◎</button
+          ><button onclick="zoom(.8)">−</button
+          ><button id="fit" onclick="resetView()">100%</button
+          ><button onclick="zoom(1.25)">+</button>
+        </nav>
+        <div class="hud" id="toast"></div>
+      </section>
+      <footer id="deck"></footer>
+    </article>
+    <aside>
+      <div class="row">
+        <h2>Attack plan</h2>
+        <div class="sp"></div>
+        <span class="chip">Native · 19.32.4</span>
+      </div>
+      <div class="tabs" id="modes"></div>
+      <div id="result" class="card"></div>
+      <div class="row">
+        <span class="tag" id="label">DEPLOYMENT ORDER</span>
+        <div class="sp"></div>
+        <small id="count"></small>
+      </div>
+      <div id="steps"></div>
+      <div id="action"></div>
+      <small id="hint"></small>
+    </aside>
+  </main>
+  <dialog id="modal"></dialog>
+  <script src="/lab.js"></script>
+  <script src="/ui/review.js"></script>
+  <script src="/ui/battlefield.js"></script>
+  <script src="/ui/dialogs.js"></script>
+  <script src="/ui/levels.js"></script>
+</html>
