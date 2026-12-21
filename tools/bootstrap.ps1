@@ -5,6 +5,7 @@ param(
     [switch]$Isolated
 )
 $ErrorActionPreference="Stop"
+$env:PSModulePath="$PSHOME\Modules;$env:PSModulePath"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $root=(Get-Location).Path
 $python=Join-Path $root "work\python\python.exe"
