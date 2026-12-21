@@ -6,7 +6,8 @@ import webbrowser
 from pathlib import Path
 
 W = Path(__file__).resolve().parent
-url = "http://127.0.0.1:8789/lab"
+from instance import DEVICE
+from instance import URL as url
 
 
 def ready():
@@ -44,5 +45,5 @@ with open(W / "launch.log", "w", encoding="utf8") as log:
     finally:
         from setup import adb, run, serial
 
-        if run(adb, "-s", serial, "emu", "avd", "name").splitlines()[0] == "Dadz":
+        if run(adb, "-s", serial, "emu", "avd", "name").splitlines()[0] == DEVICE:
             run(adb, "-s", serial, "emu", "kill")

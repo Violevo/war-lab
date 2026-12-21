@@ -1,6 +1,7 @@
 # Only reviewed source and fixtures live alongside the local installation.
 /work/*
 !/work/lab.py
+!/work/instance.py
 !/work/records.py
 !/work/toolkit.py
 !/work/setup.py

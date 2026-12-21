@@ -16,6 +16,7 @@ D = Path(__file__).resolve().parent
 W = D.parent / "work"
 E = W / "engine/tools"
 sys.path.insert(0, str(W))
+from instance import WEB
 
 
 def read(p):
@@ -126,7 +127,7 @@ def convert(path, profile):
 
 def api(route, body=None):
     req = urllib.request.Request(
-        "http://127.0.0.1:8789/api/" + route,
+        f"http://127.0.0.1:{WEB}/api/" + route,
         None if body is None else json.dumps(body).encode(),
         {"Content-Type": "application/json", "Accept-Language": "en"},
     )
@@ -300,7 +301,7 @@ def main():
     import socket
 
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 8789))
+        sock.bind(("127.0.0.1", WEB))
     folder = D / "runs" / time.strftime("%Y%m%d-%H%M%S")
     folder.mkdir(parents=True)
     write(folder / "village.json", village)
@@ -314,7 +315,7 @@ def main():
                 sys.executable,
                 W / "native_service.py",
                 "--port",
-                "8789",
+                str(WEB),
                 "--offline-layouts",
                 "--android-serial",
                 serial,

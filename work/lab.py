@@ -19,6 +19,7 @@ import serve
 import toolkit
 from attack_plan import merge_castle_spells
 from backend import check, convert, read
+from instance import URL, WEB
 from live_battle import LiveOrders
 from local_replay import build_replay
 from native_service import settings
@@ -401,7 +402,7 @@ if __name__ == "__main__":
     sys.argv = [
         "serve",
         "--port",
-        "8789",
+        str(WEB),
         "--offline-layouts",
         "--android-serial",
         serial,
@@ -415,5 +416,5 @@ if __name__ == "__main__":
     if "--browser" in sys.orig_argv:
         import webbrowser
 
-        threading.Timer(4, lambda: webbrowser.open("http://127.0.0.1:8789/lab")).start()
+        threading.Timer(4, lambda: webbrowser.open(URL)).start()
     serve.main()

@@ -7,10 +7,13 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "work"))
+from instance import URL
+
 
 def call(op, **data):
     req = urllib.request.Request(
-        "http://127.0.0.1:8789/lab/agent",
+        URL + "/agent",
         json.dumps(dict(op=op, **data)).encode(),
         {"Content-Type": "application/json"},
     )

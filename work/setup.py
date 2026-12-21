@@ -3,16 +3,18 @@ import subprocess as sp
 import time
 from pathlib import Path
 
+from instance import ADB, DEVICE, EMULATOR
+
 W = Path(__file__).resolve().parent
 E = W / "engine/tools"
 
 sdk = W / "sdk"
 avd = W / "avd"
 home = W / "android-user"
-name = "Dadz"
+name = DEVICE
 device = avd / (name + ".avd")
 adb = sdk / "platform-tools/adb.exe"
-serial = "emulator-5584"
+serial = f"emulator-{EMULATOR}"
 ndk = W / "tools/android-ndk-r30"
 os.environ.update(
     ANDROID_HOME=str(sdk),
@@ -21,8 +23,8 @@ os.environ.update(
     ANDROID_SDK_HOME=str(home),
     ANDROID_EMULATOR_HOME=str(home),
     ANDROID_AVD_HOME=str(avd),
-    ADB_SERVER_SOCKET="tcp:localhost:5041",
-    ANDROID_ADB_SERVER_PORT="5041",
+    ADB_SERVER_SOCKET=f"tcp:localhost:{ADB}",
+    ANDROID_ADB_SERVER_PORT=str(ADB),
     PYTHONUTF8="1",
     PATH=str(adb.parent) + ";" + os.environ["PATH"],
 )
@@ -39,11 +41,11 @@ def shell(*args):
 def boot():
     home.mkdir(exist_ok=True)
     device.mkdir(parents=True, exist_ok=True)
-    (avd / "Dadz.ini").write_text(
+    (avd / f"{name}.ini").write_text(
         f"avd.ini.encoding=UTF-8\npath={device}\ntarget=android-34\n"
     )
-    (device / "config.ini").write_text(r"""AvdId=Dadz
-avd.ini.displayname=Dadz
+    (device / "config.ini").write_text(rf"""AvdId={name}
+avd.ini.displayname={name}
 abi.type=x86_64
 hw.cpu.arch=x86_64
 hw.cpu.ncore=4
@@ -78,7 +80,7 @@ disk.dataPartition.size=4096M
                     "-no-audio",
                     "-no-metrics",
                     "-port",
-                    "5584",
+                    str(EMULATOR),
                     "-gpu",
                     "swiftshader",
                     "-no-location-ui",
