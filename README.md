@@ -41,4 +41,4 @@ Unofficial project. No affiliation with Supercell. See [dependency and asset not
 
 [War Lab skill](skills/war-lab/SKILL.md) is optional. Point an agent at the file or copy its folder into a skill directory. The [interface guide](outputs/AGENT.md) stays with the checkout so the skill can follow the installed version.
 
-Run .\tools\check.ps1 from the checkout root with Python 3.12 and Node installed. To enable GitHub Actions, copy tools/checks.yml to .github/workflows/checks.yml and push with workflow permission.
+Run .\tools\check.ps1 from the checkout root with Python 3.12 and Node installed. GitHub Actions runs this same command on Windows for pushes and pull requests. The [native smoke test](tools/smoke.py) runs separately on a configured PC.
