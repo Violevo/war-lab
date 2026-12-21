@@ -36,3 +36,7 @@ Get-ChildItem outputs/ui/*.js | ForEach-Object { node --check $_.FullName }
 Use Ruff for Python and Prettier for the browser sources. Edit the editor template, then run `python tools/build_editor.py` to rebuild the local standalone editor. Keep the generated file and its embedded screenshot out of Git.
 
 Unofficial project. No affiliation with Supercell. See [dependency and asset notes](INSTALL.md#dependencies-and-assets).
+
+## Agent skill
+
+[War Lab skill](skills/war-lab/SKILL.md) is optional. Point an agent at the file or copy its folder into a skill directory. The [interface guide](outputs/AGENT.md) stays with the checkout so the skill can follow the installed version.
