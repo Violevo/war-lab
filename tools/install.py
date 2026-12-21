@@ -101,6 +101,7 @@ def main():
         "--mode", type=str.lower, choices=["install", "repair", "doctor"], required=True
     )
     parser.add_argument("--isolated", action="store_true")
+    parser.add_argument("--prepared", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--apk", type=Path, required=True)
     args = parser.parse_args()
     if args.mode == "doctor":
@@ -119,12 +120,19 @@ def main():
         flush=True,
     )
     ports_free((WEB, ADB, EMULATOR, EMULATOR + 1))
-    dep.install_apk(args.apk)
-    dep.packages()
-    for name in dep.SOURCES:
-        dep.source(name)
-    for name in dep.ARCHIVES:
-        dep.archive(name)
+    if not args.prepared:
+        dep.install_apk(args.apk)
+        dep.packages()
+        for name in dep.SOURCES:
+            dep.source(name)
+        for name in dep.ARCHIVES:
+            dep.archive(name)
+        # Embedded Python resolves its search paths at process start. Restart
+        # after cloning the module directories and installing dependencies.
+        dep.python(
+            "tools/install.py", "--prepared", "--mode", args.mode, "--apk", dep.APK
+        )
+        return
     # The editor is portable and may contain a private screenshot. Preserve it first.
 
     editor = D / "Editor.html"
