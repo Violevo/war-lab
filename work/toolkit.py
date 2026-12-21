@@ -95,7 +95,7 @@ def practice(w):
 
 
 def library(key):
-    return [dict(id=k, **v) for k, v in listing("plan") if v["key"] == key]
+    return [dict(id=k, **v) for k, v in listing("plan", key)]
 
 
 def simulate(w, orders, points):

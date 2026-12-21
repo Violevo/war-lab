@@ -16,6 +16,7 @@ D = W.parent / "outputs"
 sys.path.insert(0, str(D))
 
 import serve
+import records
 import toolkit
 from attack_plan import merge_castle_spells
 from backend import check, convert, read
@@ -396,6 +397,7 @@ if __name__ == "__main__":
     check(
         ready_bundle(DEFAULT_BUNDLE) and matching_database(DATA), "Run Verify.cmd first"
     )
+    records.backup(daily=True)
     toolkit.save("setup", toolkit.configure({}))
     boot()
     serve.Viewer = PracticeViewer

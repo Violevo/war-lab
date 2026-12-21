@@ -98,3 +98,14 @@ The diagnostic saves its input copies in a timestamped outputs/runs folder. The 
 [Clash Battle Engine](https://github.com/NathanNT/clash-battle-engine) is MIT licensed. [SC Studio](https://github.com/rawnullbyte/SC-Studio) is GPL v3 licensed and used by local artwork generation. Upstream source and license files remain in their separate checkouts. Game software and artwork belong to their respective rights holders. No permission to redistribute those materials is implied. This project has no official affiliation or endorsement.
 
 Use tools/build_editor.py --check to compare the generated editor with the template and reference image. Rebuilding a changed editor saves the previous file under work/recovery. Use outputs/backend.py --check for layout geometry.
+
+### Practice snapshots
+
+The first server start each day copies an existing database to outputs/backups before migration. Snapshots are private and retained until you remove them. Keep a separate copy off the machine. With War Lab stopped, use the following commands, substituting the snapshot filename.
+
+~~~powershell
+.\work\python\python.exe work/records.py backup
+.\work\python\python.exe work/records.py restore outputs/backups/practice-YYYY-MM-DD.sqlite
+~~~
+
+Restore merges missing records, checks their IDs and keeps newer records. Browser history, settings and external layouts are separate.
