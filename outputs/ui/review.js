@@ -10,84 +10,81 @@ function key() {
     hash = (Math.imul(31, hash) + c.charCodeAt(0)) | 0;
   return hash;
 }
-function review() {
-  let r = results[rank],
-    notes = [],
-    used = new Set(),
-    miss = 0;
-  if (!r) {
-    modalBox(
-      "Solo review",
-      "<h2>" +
-        stars(state.stars) +
-        " " +
-        state.pct +
-        "%</h2><p>" +
-        log.length +
-        " deployments · " +
-        clock(state.t * 0.016) +
-        ' elapsed</p><button onclick="modal.close();reset(2)">Retry</button>',
-    );
-    return;
+function timeline(orders) {
+  const rows = new Map();
+  for (const a of orders) {
+    const t = tick(a);
+    if (!rows.has(t)) rows.set(t, []);
+    const place = power(a) ? "" : " · (" + a.x + ", " + a.y + ")";
+    rows.get(t).push(esc((a.count || 1) + " × " + label(a) + place));
   }
-  for (let a of r.plan)
-    for (let j = 0; j < a.count; j++) {
-      let best,
-        score = Infinity,
-        dt,
-        d;
-      for (let b of log)
-        if (!used.has(b) && b.source_id === a.source_id && b.kind == a.kind) {
-          let dist = power(a) ? 0 : Math.hypot(b.x - a.x, b.y - a.y),
-            diff = b.second - a.second;
-          if (dist + Math.abs(diff) * 0.5 < score) {
-            best = b;
-            score = dist + Math.abs(diff) * 0.5;
-            dt = diff;
-            d = dist;
-          }
-        }
-      if (!best) {
-        miss++;
-        continue;
-      }
-      used.add(best);
-      if (Math.abs(dt) > 2 || d > 2)
-        notes.push(
-          clock(a.second) +
-            " · " +
-            label(a) +
-            " · " +
-            d.toFixed(1) +
-            " tiles off, " +
-            Math.abs(dt).toFixed(1) +
-            "s " +
-            (dt > 0 ? "late" : "early"),
+  return rows;
+}
+function sideBySide(reference, attempt) {
+  const left = timeline(reference),
+    right = timeline(attempt);
+  const times = [...new Set([...left.keys(), ...right.keys()])].sort(
+    (a, b) => a - b,
+  );
+  return (
+    '<div class="orderScroll"><table class="orders"><thead><tr><th>Elapsed</th><th>Plan</th><th>Attempt</th></tr></thead><tbody>' +
+    times
+      .map((t) => {
+        const seconds = t * 0.016;
+        const time =
+          clock(seconds) + "." + String((16 * t) % 1000).padStart(3, "0");
+        return (
+          "<tr><td>" +
+          time +
+          "</td><td>" +
+          (left.get(t)?.join("<br>") || "—") +
+          "</td><td>" +
+          (right.get(t)?.join("<br>") || "—") +
+          "</td></tr>"
         );
-    }
+      })
+      .join("") +
+    "</tbody></table></div>"
+  );
+}
+function review() {
+  const r = results[rank];
   modalBox(
     "Battle review",
     "<h2>" +
       stars(state.stars) +
-      " &nbsp;" +
+      " " +
       state.pct +
       "%</h2><p>" +
       clock(state.t * 0.016) +
       " elapsed · " +
       log.length +
-      " accepted inputs</p><div class=card><b>Compared with " +
-      esc(r.name) +
-      "</b><p>" +
-      miss +
-      " missed · " +
-      notes.length +
-      " more than two tiles or seconds off</p>" +
-      notes
-        .slice(0, 6)
-        .map((n) => "<p>" + esc(n) + "</p>")
-        .join("") +
-      '<small>Differences identify practice targets. They do not establish cause.</small></div><div class=row><button onclick="modal.close();reset(1)">Guided</button><button class=primary onclick="modal.close();reset(2)">Try solo</button></div>',
+      " accepted inputs</p>" +
+      (r
+        ? "<div class=card><b>" +
+          esc(r.name) +
+          "</b><p>" +
+          esc(r.note || "") +
+          "</p></div><details><summary>Compare deployment logs</summary>" +
+          sideBySide(r.plan, log) +
+          "</details>"
+        : "") +
+      "<div class=row>" +
+      (r ? '<button onclick="modal.close();reset(1)">Guided</button>' : "") +
+      '<button class=primary onclick="modal.close();reset(2)">Try solo</button></div>',
   );
+}
+function exportHistory(list) {
+  const { planId, ...config } = cfg;
+  const blob = new Blob(
+    [JSON.stringify({ schema: 1, config, attempts: list }, null, 2)],
+    { type: "application/json" },
+  );
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "War-Lab-practice.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 function historyView() {
   let list = historyList.filter((h) => h.key == key()),
@@ -99,6 +96,18 @@ function historyView() {
       " triples in " +
       solo.length +
       " solo attempts.</p>" +
+      (solo.length > 1
+        ? "<div class=card><small>Recent Solo destruction · oldest first</small><p>" +
+          solo
+            .slice(0, 6)
+            .reverse()
+            .map((h) => h.pct + "%")
+            .join(" → ") +
+          "</p></div>"
+        : "") +
+      (list.length
+        ? "<button id=exportAttempts>Export setup and attempts</button>"
+        : "") +
       list
         .map(
           (h, i) =>
@@ -109,22 +118,20 @@ function historyView() {
             "% · " +
             modes[h.mode] +
             "<br><small>" +
-            h.date +
+            esc(h.date) +
             "</small></div><button data-n=" +
             i +
             ">Replay</button></div>",
         )
         .join(""),
   );
+  if (list.length) $("exportAttempts").onclick = () => exportHistory(list);
   modal.querySelectorAll("[data-n]").forEach(
     (b) =>
       (b.onclick = () => {
         let h = list[b.dataset.n];
         modal.close();
-        rank = Math.max(
-          0,
-          results.findIndex((r) => r.id === h.planId),
-        );
+        rank = results.findIndex((r) => r.id === h.planId);
         reset(0, h.log, h.t);
         begin();
       }),

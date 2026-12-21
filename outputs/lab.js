@@ -251,6 +251,7 @@ function steps() {
 function reset(m, custom = null, endTick = 11250) {
   if (busy || (!custom && !results.length && m != 2)) return;
   epoch++;
+  if (!custom && rank < 0) rank = 0;
   mode = m;
   playing = live = finished = press = pending = false;
   queue = [];

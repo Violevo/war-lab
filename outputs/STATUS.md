@@ -9,7 +9,7 @@
 3. **Watch** the 9 o’clock entry. The Queen opens on the left. Activate her at 0:01, deploy the Duke at 0:02 and Baby Dragon at 0:03, then follow the Balloon and Dragon waves. Watch the Blimp at 0:11 and Warden ability at 0:16. The timeline uses elapsed time. See [recommended.json](recommended.json) for exact orders.
 4. **Guided** pauses at each cue and preselects the card. Click the ring, hold to follow a wave or tap the illuminated ability card. Close inputs within two tiles snap to the plan.
 5. **Solo** removes cues. Click a card or use keys 1–9, then click the field. Tap a deployed hero's card to trigger its ability. Wheel zooms and right-drag pans. Use Space to pause outside Solo.
-6. Review missing deployments and deviations over two tiles or two seconds. Matching is approximate for repeated units and cannot determine why an attack failed. History retains up to 50 attempts in this browser and filters by setup. Repeat Solo across different seeds before relying on a route.
+6. Open **Compare deployment logs** to see the plan and actual inputs at each tick. History shows your latest Solo scores and keeps up to 50 attempts in this browser. **Export setup and attempts** saves the current setup and its matching attempts as a private JSON file for agent review.
 
 The embedded base editor accepts the existing corrected editor layout. [Editor.html](Editor.html) is a separate compatible copy. Export browser-local edits from the original editor to transfer them. Keep the original files as backups. Unsupported labels and overlapping placements can prevent conversion.
 

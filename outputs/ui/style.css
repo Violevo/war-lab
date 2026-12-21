@@ -556,3 +556,33 @@ dialog .card {
     bottom: 50px;
   }
 }
+.orderScroll {
+  max-height: 46vh;
+  overflow: auto;
+  margin: 12px 0;
+}
+.orders {
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+.orders th {
+  position: sticky;
+  top: 0;
+  background: #302c3a;
+}
+.orders th,
+.orders td {
+  text-align: left;
+  padding: 8px;
+  vertical-align: top;
+  border-bottom: 1px solid #3b3746;
+}
+.orders td:first-child {
+  color: #adfa67;
+}
+dialog summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
