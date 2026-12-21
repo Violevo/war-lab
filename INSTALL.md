@@ -6,7 +6,45 @@ This is the source tree for an existing local installation. Git alone cannot res
 
 Launch **outputs/Launch.cmd**. Startup can take a minute. Close extra practice tabs and keep the launcher console open. Use Ctrl+C there to stop it. The built-in offline worker is independent of installed game accounts.
 
-## Provision a fresh checkout
+## Automated install
+
+Use Windows 11 x64, hardware virtualization with an emulator accelerator, Git for Windows, Windows PowerShell 5.1, curl.exe and tar.exe. Choose a short writable path and allow roughly 20 GiB free for dependencies and temporary files. Review the Android SDK terms and use only dependencies you are authorized to install. The installer makes no system PATH changes and does not enable Windows features.
+
+From the checkout root in PowerShell, run the following command.
+
+~~~powershell
+.\Install.cmd -Apk "D:\Private\Clash.apk"
+~~~
+
+The APK must be the universal 19.32.4 package described below. You can also place it at work/Clash.apk and omit -Apk. A supplied external file is copied after verification. The optional reference screenshot goes in work/reference-original.png. Without that file the editor uses its grid.
+
+The installer checks the APK, downloads embedded Python, pip and Android archives over HTTPS with pinned SHA-256 digests, installs version-pinned Python wheels and checks out exact Git revisions. It builds the native worker, game data, editor and local artwork, runs the native replay and live command checks, then runs both test suites. The package archives are cached in work/downloads. Check the latest outputs/runs directory for the native report.
+
+Once verification finishes, use outputs/Launch.cmd. A clean checkout contains example orders and an estimated level map. It has no personal history or published plans. Restore your own saved database while stopped, or use the [agent guide](outputs/AGENT.md) to replay and publish the included example.
+
+### Separate test checkout
+
+To keep an existing instance running, use a **new** clone and add `-Isolated` on first install. The flag persists locally. Each clone owns its SDK, Android settings, virtual disk, browser origin, generated assets and database.
+
+| Profile | Web | ADB | Emulator | AVD |
+| --- | ---: | ---: | ---: | --- |
+| Standard | 8789 | 5041 | 5584 | Dadz |
+| Isolated | 8799 | 5051 | 5594 | WarLabTest |
+
+Do not run two installers in the same checkout or two simultaneous instances of one profile. Installation checks for occupied ports before launching Android.
+
+### Diagnostics and repair
+
+~~~powershell
+.\Install.cmd -Mode Doctor
+.\Install.cmd -Mode Repair
+~~~
+
+Doctor checks local files, metadata and imports without starting a VM or submitting a battle. It is a dependency check, not a full integrity audit. Repair needs the matching APK and a stopped instance. It can reuse verified downloads, restore missing tools, regenerate the portable editor and artwork, rebuild native components and repeat verification. It never resets practice.sqlite or your browser profile. Back up edits made directly to generated files before rebuilding. Keep custom layouts separately. Incomplete dependency trees are preserved when replaced. Modified upstream repositories require manual review so local edits survive.
+
+If a download fails, rerun the same command. A matching archive in work/downloads avoids a repeat transfer. An APK digest mismatch must be resolved by providing the correct file. If Git or virtualization is unavailable, install the prerequisite first. Do not point multiple checkouts at the same runtime directory.
+
+## Manual provisioning fallback
 
 The following describes the tested directory layout on Windows 11 x64. Use the repository root as your working directory. Supply an authorized matching game package locally. Do not commit it.
 

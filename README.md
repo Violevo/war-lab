@@ -4,6 +4,10 @@ A local Windows practice environment for reconstructed Town Hall 15 bases. An ex
 
 [Player guide](outputs/STATUS.md) · [Agent API and examples](outputs/AGENT.md) · [Installation](INSTALL.md) · [Architecture](ARCHITECTURE.md)
 
+## First installation
+
+On Windows x64, run `.\Install.cmd -Apk "D:\Private\Clash.apk"` from the project root. See [installation and recovery](INSTALL.md) for prerequisites, isolation and repair. [AGENTS.md](AGENTS.md) is the starting point for local agents.
+
 ## On a configured PC
 
 1. Run [Launch.cmd](outputs/Launch.cmd). Keep its console open. The launcher opens [War Lab](http://127.0.0.1:8789/lab) when the offline emulator is ready.

@@ -89,10 +89,28 @@ def complete(directory, required):
     )
 
 
+def archive_ok(name):
+    folder = WORK / name
+    _, sha, required = ARCHIVES[name]
+    if not complete(folder, required):
+        return False
+    record = folder / ".war-lab-install.json"
+    if not record.exists():
+        # Existing manual installations can be adopted without overwriting their SDK.
+        return True
+    try:
+        data = json.loads(record.read_bytes())
+        return data["archive"] == sha and all(
+            digest(folder / f) == data["files"][f] for f in required
+        )
+    except (ValueError, KeyError, TypeError, OSError):
+        return False
+
+
 def archive(name):
     remote, sha, required = ARCHIVES[name]
     dest = WORK / name
-    if complete(dest, required):
+    if archive_ok(name):
         return
     cache = WORK / "downloads" / Path(remote).name
     cache.parent.mkdir(exist_ok=True)
@@ -121,6 +139,8 @@ def archive(name):
         built = Path(stage) / dest.name
         if not complete(built, required):
             raise RuntimeError("Incomplete archive: " + name)
+        record = {"archive": sha, "files": {f: digest(built / f) for f in required}}
+        (built / ".war-lab-install.json").write_text(json.dumps(record))
         dest.parent.mkdir(parents=True, exist_ok=True)
         preserve(dest)
         built.rename(dest)
@@ -171,6 +191,19 @@ def source(name):
 
 
 def packages_ok():
+    from importlib.metadata import PackageNotFoundError, version
+
+    for filename in ["requirements-art.txt", "requirements-runtime.txt"]:
+        for line in (ROOT / filename).read_text().splitlines():
+            if "==" not in line:
+                continue
+            name, pin = line.split("==")
+            try:
+                if version(name) != pin:
+                    return False
+            except PackageNotFoundError:
+                return False
+
     imports = "import lz4.frame,pyzstd,jsonschema,numpy,flatbuffers,PyQt6.QtWidgets,texture2ddecoder,zstandard,PIL.Image"
     return (
         subprocess.run(
@@ -214,6 +247,8 @@ def art_ok():
         return False
     try:
         catalog = json.loads((folder / "levels.json").read_bytes())
+        if not catalog.get("Wall"):
+            return False
         return all(
             complete(folder, [asset + ".webp"])
             for group in catalog.values()

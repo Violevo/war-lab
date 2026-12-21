@@ -38,8 +38,8 @@ def doctor():
         "Editor": dep.complete(D, ["Editor.html"]),
         "Artwork": dep.art_ok(),
     }
-    for name, (_, _, required) in dep.ARCHIVES.items():
-        checks[name] = dep.complete(W / name, required)
+    for name in dep.ARCHIVES:
+        checks[name] = dep.archive_ok(name)
     for name in dep.SOURCES:
         checks[name] = dep.source_ok(name)
     try:
@@ -125,8 +125,11 @@ def main():
         dep.source(name)
     for name in dep.ARCHIVES:
         dep.archive(name)
-    # The embedded interpreter resolves imports only at startup. Run build steps
-    # in fresh child processes after populating tool directories.
+    # The editor is portable and may contain a private screenshot. Preserve it first.
+
+    editor = D / "Editor.html"
+    if editor.is_file():
+        dep.preserve(editor)
     dep.python("tools/build_editor.py")
     check_runtime(repair=True)
     verify()
@@ -136,8 +139,7 @@ def main():
     dep.python(
         "-m", "unittest", "test_live_clock", "test_recorded_replay", "test_preview"
     )
-    if not doctor():
-        raise RuntimeError("Incomplete installation")
+    dep.python("tools/install.py", "--mode", "doctor", "--apk", dep.APK)
     print("Verified. After the test emulator exits, run outputs/Launch.cmd.")
 
 

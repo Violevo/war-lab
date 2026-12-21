@@ -4,7 +4,7 @@ War Lab executes and measures the exact attack orders you provide. The agent rec
 
 ## Quick start in PowerShell
 
-Use the project root. Start outputs/Launch.cmd once if the service is offline. Keep the server running. The CLI uses the bundled Python and standard library. This reproducible example uses the supplied TH15 layout and reference army.
+Use the project root. Start outputs/Launch.cmd once if the service is offline. Keep the server running. The CLI uses checkout-local Python and the standard library. The isolated profile uses port 8799 for browser and HTTP requests. The CLI detects this automatically. This reproducible example uses the supplied TH15 layout and reference army.
 
 ~~~powershell
 function Invoke-WarLab { & .\work\python\python.exe .\outputs\agent.py @args }

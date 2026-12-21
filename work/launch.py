@@ -47,3 +47,4 @@ with open(W / "launch.log", "w", encoding="utf8") as log:
 
         if run(adb, "-s", serial, "emu", "avd", "name").splitlines()[0] == DEVICE:
             run(adb, "-s", serial, "emu", "kill")
+            run(adb, "kill-server")
