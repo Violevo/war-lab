@@ -227,6 +227,7 @@ async function roster() {
       '<iframe title="Army editor" src="/army-editor"></iframe><button class="primary wide" onclick="roster()">Return to saved armies</button>',
       true,
     );
+    modal.querySelector("iframe").onload = themeArmyEditor;
   };
   $("apply").onclick = () => {
     let a = saved[+$("army").value],
@@ -243,6 +244,30 @@ async function roster() {
     modal.close();
     prepare(opt);
   };
+}
+// Keep the theme scoped to this frame, without changing the viewer's saved settings.
+function themeArmyEditor(event) {
+  const doc = event.target.contentDocument;
+  const gallery = doc?.getElementById("army-items");
+  if (!gallery) return;
+  doc.documentElement.dataset.theme = "clash";
+
+  // The offline catalogue uses category icons when it has no portrait URL.
+  // Keep that fallback until the corresponding local portrait loads.
+  function portraits() {
+    for (const icon of gallery.querySelectorAll(".army-portrait-icon")) {
+      const id = icon.closest("[data-id]")?.dataset.id;
+      const item = units[id];
+      if (!item) continue;
+      const image = doc.createElement("img");
+      image.alt = "";
+      image.onload = () => icon.replaceWith(image);
+      image.src = "/art/i" + item.id + ".webp";
+    }
+  }
+  portraits();
+  // Filtering replaces the list, while image swaps only affect its descendants.
+  new MutationObserver(portraits).observe(gallery, { childList: true });
 }
 function help() {
   modalBox(

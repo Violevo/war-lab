@@ -1,7 +1,7 @@
-/* Lilita One, Latin subset from Fontsource. See lilita-one-LICENSE.txt. */
+/* The pinned viewer serves Lilita One locally, including in offline mode. */
 @font-face {
   font-family: "Lilita One";
-  src: url("/ui/lilita-one.woff2") format("woff2");
+  src: url("/fonts/lilita-one-latin.woff2") format("woff2");
   font-display: swap;
 }
 :root {
