@@ -24,6 +24,7 @@ function levelMode() {
   if (live && !finished && !confirm("End this attempt to edit defense levels?"))
     return;
   if (live) post("close").catch(() => {});
+  showPlanner(true);
   reset(results.length ? 0 : 2);
   editingLevels = true;
   draft = { ...cfg.levels };
@@ -48,7 +49,7 @@ function levelMode() {
   document
     .querySelectorAll("header button")
     .forEach((b) => (b.disabled = true));
-  $("deck").style.pointerEvents = "none";
+  for (const card of $("deck").children) card.disabled = true;
   $("lvType").innerHTML = [
     ...new Set(layoutItems.filter(editable).map((i) => i.key)),
   ]
@@ -148,7 +149,7 @@ function exitLevels(apply) {
     .querySelectorAll("header button")
     .forEach((b) => (b.disabled = false));
   editingLevels = false;
-  $("deck").style.pointerEvents = "";
+  showDeck();
   drawNeeded = true;
   if (apply)
     prepare({ ...cfg, levels: draft, confirmed: [...verified], planId: null });

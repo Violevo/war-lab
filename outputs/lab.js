@@ -198,6 +198,11 @@ function coaching() {
         : "Deploy on the numbered marker.";
   $("hint").textContent = clock(a.second) + " · " + label(a) + " — " + text;
 }
+function showPlanner(visible) {
+  $("planner").hidden = !visible;
+  $("reopen").hidden = visible;
+  drawNeeded = true;
+}
 function actions() {
   $("action").innerHTML = busy
     ? ""
@@ -205,21 +210,21 @@ function actions() {
       ? '<button onclick="reset(mode)">Retry</button><button class=primary onclick="review()">Review</button>'
       : mode == 2
         ? '<button onclick="reset(2)">Restart</button><button class="primary red" onclick="end()">End attack</button>'
-        : '<button class="blue reset" onclick="reset(mode)" aria-label="Reset" title="Reset">↻</button><button class=primary onclick="toggle()">' +
+        : '<button class="reset" onclick="reset(mode)" aria-label="Reset" title="Reset">↻</button><button class="primary green" onclick="toggle()">' +
           (playing
             ? "Ⅱ Pause"
             : live
               ? "▶ Resume"
               : mode
-                ? "Start guided"
-                : "▶ Watch attack") +
-          '</button><button class="blue" title="Playback speed" onclick="speed=speed==1?2:speed==2?4:speed==4?0.5:1;actions()">' +
+                ? '<svg aria-hidden="true"><use href="#swords"/></svg>Start guided'
+                : '<svg aria-hidden="true"><use href="#swords"/></svg>Watch attack') +
+          '</button><button title="Playback speed" onclick="speed=speed==1?2:speed==2?4:speed==4?0.5:1;actions()">' +
           speed +
           "×</button>";
 }
 function steps() {
   let rows = mode == 2 ? log.slice().reverse() : groups;
-  $("label").textContent = mode == 2 ? "DEPLOYMENT LOG" : "DEPLOYMENT ORDER";
+  $("label").textContent = mode == 2 ? "Deployment log" : "Deployment order";
   $("count").textContent =
     rows.length +
     (mode == 2 ? " drop" : " step") +

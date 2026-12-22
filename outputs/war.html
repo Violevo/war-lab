@@ -245,15 +245,30 @@
             <button onclick="zoom(1.25)" aria-label="Zoom in">+</button>
           </nav>
           <div class="hud" role="status" id="toast"></div>
+          <button
+            id="reopen"
+            class="primary"
+            aria-controls="planner"
+            hidden
+            onclick="showPlanner(true)"
+          >
+            <svg aria-hidden="true"><use href="#swords" /></svg>Attack plan
+          </button>
         </section>
         <footer id="deck" aria-label="Deployment cards"></footer>
       </article>
-      <aside>
+      <aside id="planner">
         <div class="row banner">
-          <svg aria-hidden="true"><use href="#swords" /></svg>
-          <h2 class="outlined">Attack plan</h2>
-          <div class="sp"></div>
-          <span id="nativeVersion" class="chip">Native</span>
+          <svg role="img" aria-label="War Lab"><use href="#crest" /></svg>
+          <h2 class="outlined sp">Attack plan</h2>
+          <button
+            class="red closePanel"
+            aria-label="Hide attack plan"
+            title="Hide attack plan"
+            onclick="showPlanner(false)"
+          >
+            ×
+          </button>
         </div>
         <div class="tabs" id="modes"></div>
         <div id="result" class="card"></div>
@@ -265,6 +280,7 @@
         <div id="steps"></div>
         <div id="action"></div>
         <small id="hint"></small>
+        <small id="nativeVersion">Native</small>
       </aside>
     </main>
     <dialog id="scout" aria-label="Base viewer"></dialog>
