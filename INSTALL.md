@@ -116,6 +116,13 @@ matching local package. Refresh between attempts. The scenery button beside
 the grid switches views without changing the layout. Without the optional
 layers, practice keeps the war background. Keep both WebP files private.
 
+### Army setup portraits
+
+To update the Army setup screen on an existing installation, run
+`./work/python/python.exe work/icons.py --loadout-only` from the root with the
+matching local package and game database. New installs include these portraits.
+Keep the WebP files and `work/sprites/loadout.json` private.
+
 ### Updating troop artwork
 
 Fresh builds include the motion sheets. On an existing installation with the
