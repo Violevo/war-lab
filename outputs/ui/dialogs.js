@@ -2,7 +2,7 @@
 function library() {
   modalBox(
     "Import base",
-    '<p>Choose a 44 × 44 editor layout or an editable HTML save. Levels default to the TH15 profile.</p><input style="width:100%" id=file type=file accept=".json,.html"><br><br><button onclick="modal.close();prepare({...cfg,layout:null,levels:referenceLevels,confirmed:[],title:\'TH15 · Citadel\'})">Restore original</button>',
+    '<p>Choose a 44 × 44 editor layout or an editable HTML save. Levels default to the TH15 profile.</p><input aria-label="Layout" id=file type=file accept=".json,.html"><br><br><button onclick="modal.close();prepare({...cfg,layout:null,levels:referenceLevels,confirmed:[],title:\'TH15 · Citadel\'})">Restore original</button>',
   );
   $("file").onchange = async (e) => {
     let f = e.target.files[0];
@@ -25,7 +25,7 @@ function library() {
 function editor() {
   modalBox(
     "Base editor",
-    '<iframe id=ed src="/editor"></iframe><button id=use class="primary wide">Use edited layout</button>',
+    '<iframe title="Base editor" id=ed src="/editor"></iframe><button id=use class="primary wide">Use edited layout</button>',
     true,
   );
   $("ed").onload = () => {
@@ -60,26 +60,32 @@ async function roster() {
     ];
   modalBox(
     "Army setup",
-    '<p>Use the built-in army editor to save a loadout, then select it here.</p><div class=row><select class=sp id=army><option value="-1">TH15 · Dragon air attack</option>' +
-      saved
-        .map(
-          (a, i) =>
-            '<option value="' +
-            i +
-            '" ' +
-            (cfg.armyName == a.name ? "selected" : "") +
-            ">" +
-            esc(a.name) +
-            "</option>",
-        )
-        .join("") +
-      '</select><button id=edit>Editor ↗</button></div><div class=row>Attacker TH <input id=th type=number min=4 max=19 value="' +
-      cfg.attacker.townHall +
-      '"><select id=wm><option>air</option><option>ground</option></select> Warden</div><div class=row>Defense seed <input type=number min=0 max=99999 id=seed value="' +
-      cfg.seed +
-      '"></div><label class=row><input id=hiddenMode style="width:auto" type=checkbox ' +
-      (cfg.hidden ? "checked" : "") +
-      '>Estimate missing traps & Teslas</label><small>Optional TH15 placements vary by seed. They are guesses and stay separate from your editor file.</small><div class=card id=details></div><details><summary>Clan Castle spells</summary><div id=donations></div><button id=extra>+ Add donated spell</button></details><div class=row><button id=loadJSON>Import army</button><button id=saveJSON>Export army</button><input type=file hidden id=armyfile accept=".json"></div><button id=apply class="primary wide">Apply setup</button>',
+    `<div class="row">
+       <select class="sp" aria-label="Army" id="army">
+         <option value="-1">TH15 · Dragon air attack</option>
+         ${saved.map((a, i) => `<option value="${i}" ${cfg.armyName == a.name ? "selected" : ""}>${esc(a.name)}</option>`).join("")}
+       </select>
+       <button class="blue" id="edit" title="Save a loadout in the army editor">Editor ↗</button>
+     </div>
+     <div class="settings row">
+       <label>Attacker TH<input id="th" type="number" min="4" max="19" value="${esc(cfg.attacker.townHall)}"></label>
+       <label>Warden<select id="wm"><option>air</option><option>ground</option></select></label>
+       <label>Defense seed<input type="number" min="0" max="99999" id="seed" value="${esc(cfg.seed)}"></label>
+     </div>
+     <label class="row"><input id="hiddenMode" type="checkbox" ${cfg.hidden ? "checked" : ""}>Estimate missing traps & Teslas</label>
+     <small>These TH15 estimates vary by seed and stay separate from your editor file.</small>
+     <div class="card" id="details"></div>
+     <details>
+       <summary>Clan Castle spells</summary>
+       <div id="donations"></div>
+       <button id="extra">+ Add donated spell</button>
+     </details>
+     <div class="row armyActions">
+       <button id="loadJSON">Import army</button>
+       <button id="saveJSON">Export army</button>
+       <input type="file" hidden id="armyfile" accept=".json">
+       <button id="apply" class="primary sp">Apply setup</button>
+     </div>`,
   );
   $("wm").value = cfg.attacker.wardenMode;
   let ref = await api("/reference-army");
@@ -105,7 +111,7 @@ async function roster() {
           q.level +
           '"><input title="Count" type=number min=1 max=3 value="' +
           q.count +
-          '"><button>×</button></div>',
+          '"><button class="red" aria-label="Remove spell">×</button></div>',
       )
       .join("");
     [...$("donations").children].forEach((row, i) => {
@@ -169,59 +175,56 @@ async function roster() {
     let a = saved[+$("army").value]?.document || ref;
     donated = clone(a.castle?.spells || []);
     spells();
-    $("details").innerHTML =
-      ["units", "spells", "sieges"]
+    const portrait = (id) =>
+      units[id]
+        ? `<img alt="" src="/art/i${units[id].id}.webp" onerror="this.hidden=true">`
+        : "";
+    const squad = [
+      ...(a.units || []),
+      ...(a.spells || []),
+      ...(a.sieges || []),
+    ];
+    const reinforcements = [
+      ...(a.castle?.units || []),
+      ...(a.castle?.spells || []),
+      ...(a.sieges || []).flatMap((r) => r.garrison || []),
+    ];
+    $("details").innerHTML = `
+      <div class="squad">${squad
         .map(
-          (k) =>
-            "<p>" +
-            (a[k] || [])
-              .map(
-                (r) =>
-                  r.count +
-                  " × " +
-                  esc(units[r.id]?.name || r.id) +
-                  " L" +
-                  r.level,
-              )
-              .join(", ") +
-            "</p>",
+          (r) => `
+        <div class="row">${portrait(r.id)}
+          <div>${esc(units[r.id]?.name || r.id)}<br>
+          <small>${esc(r.count)} × Level ${esc(r.level)}</small></div>
+        </div>`,
         )
-        .join("") +
-      "<p>Reinforcements … " +
-      [
-        ...(a.castle?.units || []),
-        ...(a.castle?.spells || []),
-        ...(a.sieges || []).flatMap((r) => r.garrison || []),
-      ]
+        .join("")}
+      </div>
+      <p>Reinforcements · ${
+        reinforcements
+          .map(
+            (r) =>
+              `${esc(r.count)} × ${esc(units[r.id]?.name || r.id)} L${esc(r.level)}`,
+          )
+          .join(", ") || "None"
+      }</p>
+      <div class="heroes">${(a.heroes || [])
         .map(
-          (r) =>
-            r.count + " · " + esc(units[r.id]?.name || r.id) + " L" + r.level,
+          (h) => `
+        <div class="row">${portrait(h.id)}
+          <div><b>${esc(h.id)} ${esc(h.level)}</b> ${h.pet ? "· " + esc(h.pet.id) : ""}
+          <br><small>${(h.equipment || []).map((e) => esc(e.id) + " " + esc(e.level)).join(" + ")}</small></div>
+        </div>`,
         )
-        .join(", ") +
-      "</p>" +
-      (a.heroes || [])
-        .map(
-          (h) =>
-            "<div><b>" +
-            esc(h.id) +
-            " " +
-            h.level +
-            "</b> · " +
-            esc(h.pet?.id || "") +
-            "<br><small>" +
-            (h.equipment || [])
-              .map((e) => esc(e.id) + " " + e.level)
-              .join(" + ") +
-            "</small></div>",
-        )
-        .join("");
+        .join("")}
+      </div>`;
   }
   $("army").onchange = details;
   details();
   $("edit").onclick = () => {
     modalBox(
       "Army editor",
-      '<iframe src="/army-editor"></iframe><button class="primary wide" onclick="roster()">Return to saved armies</button>',
+      '<iframe title="Army editor" src="/army-editor"></iframe><button class="primary wide" onclick="roster()">Return to saved armies</button>',
       true,
     );
   };

@@ -862,43 +862,233 @@ aside {
   }
 }
 
+/* Defense selection */
+#lvChoice p {
+  float: right;
+  margin: 0;
+}
+#lvChoice .row {
+  margin-top: 9px;
+}
+#lvList button {
+  width: 100%;
+  padding: 5px 8px;
+  margin-bottom: 4px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid transparent;
+  border-radius: 7px;
+  box-shadow: 0 2px #937c61;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+#lvList button[aria-pressed="true"] {
+  background: #ffdf77;
+  border-color: #aa5208;
+}
+#lvList img {
+  object-fit: contain;
+}
+#lvList small {
+  font:
+    600 12px "Segoe UI",
+    sans-serif;
+}
+#cancelLv {
+  padding: 5px 9px 8px;
+  font-size: 15px;
+}
+
+/* Dialogs and review */
 dialog {
+  --pad: 18px;
   color: var(--ink);
   background: #ebdec6;
   border: 3px solid var(--line);
-  border-radius: 16px;
-  padding: 20px;
-  width: min(490px, 96vw);
+  border-radius: 17px;
+  box-shadow:
+    inset 0 0 0 3px #fff2d0,
+    inset 0 -6px #bca88a,
+    0 6px #2e190e,
+    0 18px 44px #160d0780;
+  padding: 0 var(--pad) calc(var(--pad) + 4px);
+  width: min(510px, 96vw);
+  max-width: 97vw;
+  max-height: 94dvh;
 }
 dialog::backdrop {
-  background: #160c08af;
+  background: #160c08a6;
   backdrop-filter: blur(3px);
 }
 dialog .row,
 dialog .card {
-  margin: 10px 0;
+  margin: 12px 0;
+}
+dialog .dialogTitle {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--pad)) 15px;
+  padding: 8px 10px 10px 18px;
+  border-bottom: 2px solid #391c0d;
+}
+.dialogTitle h2 {
+  font-size: 25px;
+  -webkit-text-stroke-width: 3px;
+}
+.dialogTitle button {
+  width: 39px;
+  height: 38px;
+  font-size: 25px;
+  padding: 0 0 5px;
+}
+dialog button.wide {
+  margin-top: 10px;
+}
+dialog .card b {
+  line-height: 1.5;
+}
+dialog details {
+  margin-block: 6px;
+}
+dialog summary {
+  font: 17px var(--display);
+  color: #684022;
 }
 input,
 select {
-  border: 2px solid #997a5e;
+  border: 2px solid #927453;
+  box-shadow:
+    inset 0 2px #5231121c,
+    0 1px 0 #fffcf5;
   background: #fff9ed;
   border-radius: 8px;
-  padding: 9px;
+  padding: 8px;
   max-width: 100%;
+  min-width: 0;
   font: inherit;
   color: inherit;
 }
 input {
   width: 80px;
 }
-iframe {
+input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #568f0c;
+  box-shadow: none;
+  cursor: pointer;
+  margin: 0;
+}
+input[type="file"] {
   width: 100%;
-  height: 74dvh;
+}
+iframe {
+  display: block;
+  width: 100%;
+  height: calc(94dvh - 165px);
   border: none;
+  border-radius: 9px;
 }
 .wide {
   width: 100%;
 }
+#modal:has(#army) {
+  width: min(735px, 97vw);
+}
+.settings label {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.settings input,
+.settings select {
+  width: 100%;
+}
+.squad,
+.heroes {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+}
+.heroes {
+  grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+}
+#details .row {
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.2;
+}
+#details img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 1px #49240155);
+}
+#details p {
+  border-block: 1px solid #cdbb9c;
+  padding: 8px 0;
+  font-size: 13px;
+}
+#details b {
+  font-size: 16px;
+}
+#donations input {
+  width: 65px;
+}
+.armyActions {
+  flex-wrap: wrap;
+}
+.armyActions button {
+  flex: 1 0 auto;
+}
+.battleScore {
+  text-align: center;
+  font-size: 32px;
+  color: var(--ink);
+}
+.battleScore .stars {
+  font-size: 48px;
+  margin-right: 12px;
+}
+.battleScore + p {
+  text-align: center;
+}
+.retry button {
+  flex: 1;
+}
+@media (max-width: 535px) {
+  dialog {
+    --pad: 10px;
+  }
+  .settings {
+    gap: 6px;
+  }
+  .settings label {
+    font-size: 12px;
+  }
+  #donations .row {
+    gap: 4px;
+  }
+  #donations input {
+    width: 48px;
+    padding-inline: 3px;
+  }
+  #details {
+    padding: 8px;
+  }
+  #details img {
+    width: 29px;
+    height: 29px;
+  }
+  button {
+    padding-inline: 9px;
+  }
+}
+
 .orderScroll {
   max-height: 46vh;
   overflow: auto;

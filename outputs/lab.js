@@ -123,10 +123,11 @@ function where(a) {
 function modalBox(title, body, wide = false) {
   modal.style.width = wide ? "97vw" : "";
   modal.innerHTML =
-    "<div class=row><h2 class=sp>" +
+    '<div class="row timber dialogTitle"><h2 class="sp outlined" id="dialogTitle">' +
     title +
-    '</h2><button onclick="modal.close()">×</button></div>' +
+    '</h2><button class="red" aria-label="Close" onclick="modal.close()">×</button></div>' +
     body;
+  modal.scrollTop = 0;
   if (!modal.open) modal.showModal();
 }
 function showDeck() {

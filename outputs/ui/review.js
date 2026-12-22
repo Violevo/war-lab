@@ -51,7 +51,7 @@ function review() {
   const r = results[rank];
   modalBox(
     "Battle review",
-    "<h2>" +
+    '<h2 class="battleScore">' +
       stars(state.stars) +
       " " +
       state.pct +
@@ -69,7 +69,7 @@ function review() {
           sideBySide(r.plan, log) +
           "</details>"
         : "") +
-      "<div class=row>" +
+      '<div class="row retry">' +
       (r ? '<button onclick="modal.close();reset(1)">Guided</button>' : "") +
       '<button class=primary onclick="modal.close();reset(2)">Try solo</button></div>',
   );
@@ -128,7 +128,7 @@ function historyView() {
       list
         .map(
           (h, i) =>
-            "<div class=row><div class=sp>" +
+            '<div class="row card"><div class=sp>' +
             stars(h.stars) +
             " " +
             h.pct +
@@ -136,7 +136,7 @@ function historyView() {
             modes[h.mode] +
             "<br><small>" +
             esc(h.date) +
-            "</small></div><button data-n=" +
+            "</small></div><button class=blue data-n=" +
             i +
             ">Replay</button></div>",
         )
@@ -174,7 +174,7 @@ async function compare() {
             (results.some((r) => r.id === v.id)
               ? "Current setup"
               : "Load setup") +
-            '</small></div><button data-open="' +
+            '</small></div><button class=green data-open="' +
             i +
             '">Open</button></div>',
         )

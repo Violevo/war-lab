@@ -32,8 +32,19 @@ function levelMode() {
   let panel = document.querySelector("aside");
   savedPanel = document.createDocumentFragment();
   while (panel.firstChild) savedPanel.append(panel.firstChild);
-  panel.innerHTML =
-    '<div class=row><h2>Defense levels</h2><span class=sp></span><button id=cancelLv>Cancel</button></div><small>Click a building or wall. Shift-click to add matching pieces. Right-drag to pan.</small><div class=row><select class=sp id=lvType></select><button id=allLv>All of type</button></div><div class=card id=lvChoice></div><div id=lvList style="overflow:auto;flex:1"></div><small id=lvCount></small><button class=primary id=saveLv>Apply levels</button>';
+  panel.innerHTML = `
+    <div class="row banner">
+      <svg aria-hidden="true"><use href="#ranks"/></svg>
+      <h2 class="sp outlined">Defense levels</h2>
+      <button id=cancelLv>Cancel</button>
+    </div>
+    <small>Click a building or wall. Shift-click to add matching pieces. Right-drag to pan.</small>
+    <div class=row><select class=sp id=lvType aria-label="Building type"></select>
+      <button class=blue id=allLv>All of type</button></div>
+    <div class=card id=lvChoice></div>
+    <div id=lvList></div>
+    <small id=lvCount></small>
+    <button class=primary id=saveLv>Apply levels</button>`;
   document
     .querySelectorAll("header button")
     .forEach((b) => (b.disabled = true));
@@ -73,7 +84,7 @@ function refreshLevels() {
     picked.length +
     " selected</b><p>" +
     (same ? "Level " + lv(picked[0]) : "Mixed levels") +
-    "</p><div class=row><select class=sp id=lvNumber>" +
+    '</p><div class=row><select class=sp id=lvNumber aria-label="Level">' +
     choices
       .map(
         (n) =>
@@ -86,7 +97,7 @@ function refreshLevels() {
           "</option>",
       )
       .join("") +
-    '</select><button id=setLv>Set level</button></div><label class=row><input type=checkbox style="width:auto" id=confirmLv> Mark as confirmed</label>';
+    "</select><button class=green id=setLv>Set level</button></div><label class=row><input type=checkbox id=confirmLv> Mark as confirmed</label>";
   $("setLv").onclick = () => {
     for (let i of picked) {
       let key = address(i);
@@ -100,11 +111,11 @@ function refreshLevels() {
     .filter((i) => i.key === k)
     .map(
       (i) =>
-        '<button style="display:flex;width:100%;margin:3px 0;align-items:center;gap:8px;' +
-        (picked.includes(i) ? "border-color:#ffc35b" : "") +
+        '<button class="row" aria-pressed="' +
+        picked.includes(i) +
         '" data-id="' +
         i.j +
-        '"><img width=21 height=32 style="object-fit:contain" src="/art/' +
+        '"><img width=29 height=32 alt="" src="/art/' +
         levelArt[k][lv(i)] +
         '.webp">' +
         address(i) +
