@@ -324,6 +324,8 @@ class PracticeViewer(serve.Viewer):
         }
         if path in (
             "/ui/style.css",
+            "/ui/lilita-one.woff2",
+            "/ui/lilita-one-LICENSE.txt",
             "/ui/review.js",
             "/ui/battlefield.js",
             "/ui/dialogs.js",
@@ -349,6 +351,7 @@ class PracticeViewer(serve.Viewer):
             f.read_bytes(),
             {
                 ".css": "text/css",
+                ".woff2": "font/woff2",
                 ".js": "text/javascript",
                 ".html": "text/html; charset=utf-8",
                 ".json": "application/json",

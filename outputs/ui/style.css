@@ -1,3 +1,12 @@
+/* Lilita One, Latin subset from Fontsource. See lilita-one-LICENSE.txt. */
+@font-face {
+  font-family: "Lilita One";
+  src: url("/ui/lilita-one.woff2") format("woff2");
+  font-display: swap;
+}
+:root {
+  --display: "Lilita One", "Arial Black", sans-serif;
+}
 * {
   box-sizing: border-box;
 }
@@ -39,7 +48,7 @@ header {
   gap: 18px;
 }
 strong {
-  font: bold italic 24px Arial;
+  font: 28px var(--display);
   letter-spacing: -1px;
 }
 em {
@@ -59,6 +68,12 @@ select {
 button:hover {
   filter: brightness(1.27);
   border-color: #8e99ae;
+}
+button,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
 }
 button:disabled {
   opacity: 0.45;
