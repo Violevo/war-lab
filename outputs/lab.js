@@ -679,6 +679,7 @@ function end() {
   review();
 }
 async function init() {
+  loadScenery();
   [levelArt, referenceLevels, baseArt, motionArt] = await Promise.all([
     api("/art/levels.json"),
     api("/reference-levels"),

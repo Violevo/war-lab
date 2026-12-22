@@ -142,6 +142,48 @@ function spirit(type, t) {
   } else oval(18 + 4 * f, -35, 5, 6, "#96edff");
 }
 let baseArt = {};
+let villageTerrain;
+let villageVisible = localStorage.warScenery !== "war";
+async function loadScenery() {
+  // Optional in older installs. Build the static composite once, outside the frame loop.
+  const meadow = img("meadow"),
+    shore = img("shore");
+  try {
+    await Promise.all([meadow.decode(), shore.decode()]);
+  } catch {
+    return;
+  }
+  const terrain = document.createElement("canvas");
+  const ratio = 0.68;
+  terrain.width = Math.round(3618 * ratio);
+  terrain.height = Math.round(2352 * ratio);
+  const brush = terrain.getContext("2d");
+  // Register each export's diamond center with the war map's tile origin.
+  const layer = (image, x, y) =>
+    brush.drawImage(
+      image,
+      Math.round((1809 - x) * ratio),
+      Math.round((1176 - y) * ratio),
+    );
+  brush.filter = "hue-rotate(15deg) saturate(1.2) brightness(.78)";
+  layer(meadow, 1895, 1188);
+  brush.filter = "hue-rotate(10deg) saturate(1.22) brightness(.88)";
+  layer(shore, 2862, 1279);
+  villageTerrain = terrain;
+  const button = $("scenery");
+  button.hidden = false;
+  function refresh() {
+    button.ariaPressed = String(villageVisible);
+    button.title = villageVisible ? "Show war scenery" : "Show village scenery";
+    drawNeeded = true;
+  }
+  button.onclick = () => {
+    villageVisible = !villageVisible;
+    localStorage.warScenery = villageVisible ? "village" : "war";
+    refresh();
+  };
+  refresh();
+}
 function drawBaseTerrain(terrain, w, h) {
   // The war background was exported at 68% of its original size. The
   // game projects one tile step to (28, 21), twice our canvas units.
@@ -162,8 +204,18 @@ function drawBaseTerrain(terrain, w, h) {
       [last, pixels - last, margin, right - margin],
     ];
   }
-  const columns = slices(-1809 / 2, terrain.naturalWidth, 660, w / (2 * scale));
-  const rows = slices(-1176 / 2, terrain.naturalHeight, 510, h / (2 * scale));
+  const columns = slices(
+    -1809 / 2,
+    terrain.naturalWidth ?? terrain.width,
+    660,
+    w / (2 * scale),
+  );
+  const rows = slices(
+    -1176 / 2,
+    terrain.naturalHeight ?? terrain.height,
+    510,
+    h / (2 * scale),
+  );
   for (const [sx, sw, x, width] of columns)
     for (const [sy, sh, y, height] of rows)
       C.drawImage(terrain, sx, sy, sw, sh, x, y, width, height);
@@ -660,8 +712,9 @@ function draw(now) {
   cy = h / 2 + oy;
   C.translate(cx, cy);
   C.scale(scale, scale);
-  const terrain = img("terrain");
-  if (terrain.naturalWidth) drawBaseTerrain(terrain, w, h);
+  const terrain =
+    villageVisible && villageTerrain ? villageTerrain : img("terrain");
+  if (terrain.width || terrain.naturalWidth) drawBaseTerrain(terrain, w, h);
   if (grid) {
     const edge = scout.open ? 3 : 0;
     for (let j = edge; j <= 50 - edge; j++) {
