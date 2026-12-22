@@ -17,6 +17,7 @@
 !/work/models.py
 !/work/pose.py
 !/work/motion.py
+!/work/effects.py
 !/work/extend.py
 !/work/clips.py
 !/work/icons.py

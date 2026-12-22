@@ -738,6 +738,135 @@ function drawProjectiles(blend) {
   }
 }
 
+let effectCells = {},
+  warmEffects;
+const reducedFX = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+async function loadEffects() {
+  try {
+    const cells = await api("/art/effects.json");
+    const atlas = img("effects");
+    await atlas.decode();
+    // Convert the blue energy bursts once, never filter the battlefield itself.
+    const warm = document.createElement("canvas");
+    warm.width = atlas.width;
+    warm.height = atlas.height;
+    const brush = warm.getContext("2d");
+    brush.filter = "hue-rotate(185deg) saturate(1.65)";
+    brush.drawImage(atlas, 0, 0);
+    warmEffects = warm;
+    effectCells = cells;
+    drawNeeded = true;
+  } catch {
+    // The same timing and geometry work with the vector fallback.
+  }
+}
+function effect(name, x, y, phase, size, opacity = 1, warm = false) {
+  const cells = effectCells[name];
+  if (!cells || phase < 0 || phase >= 1) return false;
+  const [sx, sy, w, h, dx, dy, dw, dh] =
+    cells[Math.floor(phase * cells.length)];
+  const alpha = C.globalAlpha;
+  C.globalAlpha *= opacity;
+  C.drawImage(
+    warm ? warmEffects : assets.effects,
+    sx,
+    sy,
+    w,
+    h,
+    x + dx * size,
+    y + dy * size,
+    dw * size,
+    dh * size,
+  );
+  C.globalAlpha = alpha;
+  return true;
+}
+
+function collapseBuilding(item, x, y, tick) {
+  const f = (tick - item.collapse) / 15;
+  if (!(f >= 0 && f < 1) || reducedFX?.matches || item.key === "Wall") return;
+  const bounds = baseArt[buildingKey(item)];
+  if (!bounds) return;
+  const art = bounds.image && img(bounds.image);
+  C.save();
+  C.translate(x + Math.sin(f * 19) * 2, y);
+  C.rotate((item.j % 2 ? 1 : -1) * f * f * 0.24);
+  C.scale(1 + f * 0.08, 1 - f * f * 0.95);
+  C.globalAlpha = 1 - f * f;
+  drawBaseLayer(bounds, 0, -item.n * 10.5, art?.naturalWidth ? art : item.im);
+  C.restore();
+}
+
+function destruction(item, age) {
+  const [x, y] = point(item.x, item.y);
+  const wall = item.key === "Wall";
+  const radius = wall ? 13 : item.n * 15;
+  const blue = item.key === "Town Hall" || item.key === "Hidden Tesla";
+  const f = age / (wall ? 32 : 73);
+  if (f >= 1) return false;
+  if (f < 0) return true;
+  if (reducedFX?.matches) return false;
+  const cy = y - radius * 0.46;
+  if (!wall && f < 0.47) {
+    const heat = 1 - f / 0.47;
+    baseLight(x, cy, radius * (1.3 + heat), blue ? "#4bd9ff99" : "#ff872999");
+    effect("ring", x, y, f / 0.44, radius / 210, heat, !blue);
+    if (!effect("blast", x, cy, f / 0.47, radius / 157, 0.95, !blue))
+      oval(x, cy, radius * heat, radius * 0.7 * heat, "#ffb734a6");
+  }
+  if (!wall)
+    effect(
+      "plume",
+      x,
+      cy,
+      (f - 0.09) / 0.91,
+      radius / 175,
+      0.82 * (1 - f * f),
+      !blue,
+    );
+  effect("dust", x, y, f, radius / 74, wall ? 0.7 : 0.43);
+  // Ballistic chunks cast separate shadows and settle before the dust clears.
+  for (let k = 0; k < (wall ? 4 : 12); k++) {
+    const angle = k * 2.4 + item.j;
+    const t = f * (1.35 + (k % 4) * 0.22);
+    if (t >= 1) continue;
+    const d = radius * (0.7 + (k % 3) * 0.44) * t;
+    const px = x + Math.cos(angle) * d,
+      py = y + Math.sin(angle) * d * 0.72;
+    const lift = radius * (1 - t) * (0.36 + t * (3 + (k % 3)));
+    const size = radius * (0.058 + 0.021 * (k % 4)) * (1 - t * t);
+    oval(px, py, size, size * 0.55, "#27191763");
+    C.save();
+    C.translate(px, py - lift);
+    C.rotate(angle + t * 8);
+    if (k % 3 === 0) line(0, -size, 0, size * 1.6, size * 0.7, "#ffe577");
+    else if (!effect("stone", 0, 0, 0, size / 48))
+      oval(0, 0, size, size * 0.72, "#694332");
+    C.restore();
+  }
+  return true;
+}
+
+function damagedRoof(item, x, y, tick) {
+  if (item.n < 2 || item.hp >= 0.45 || reducedFX?.matches) return;
+  const r = item.n * 6;
+  const flame = (tick / 29 + item.j * 0.37) % 1;
+  const smoke = (tick / 69 + item.j * 0.13) % 1;
+  const px = x + Math.sin(item.j) * r * 0.55;
+  const py = y - r * 1.2;
+  oval(
+    px + smoke * 9,
+    py - smoke * r * 1.9,
+    3 + smoke * 6,
+    4 + smoke * 7,
+    `rgba(46,32,43,${0.46 * Math.sin(smoke * Math.PI)})`,
+  );
+  if (item.hp > 0.25) return;
+  baseLight(px, py, r, "#ff741a88");
+  effect("flame", px, py, flame, 0.126);
+  effect("flame", px + 4, py - 2, (flame + 0.5) % 1, 0.095);
+}
+
 let lastScore;
 // The canvas continues under the translucent cards, but the camera and
 // input coordinates are centered in the unobstructed part of the field.
@@ -784,6 +913,7 @@ function draw(now) {
   let t = state.t || 0;
   const blend = playing ? Math.max(0, Math.min(1, (now - startMs) / lag)) : 1;
   const tick = (prev.t ?? t) + (t - (prev.t ?? t)) * blend;
+  const fxTick = finished ? t + Math.max(0, now - startMs) / 16 : tick;
   const actors = (scout.open || editingLevels ? [] : [...tracks.values()]).map(
     (actor) => actorPose(actor, tick, blend),
   );
@@ -796,6 +926,7 @@ function draw(now) {
     if (i.secret && mode == 2 && i.hp == 1) continue;
     if (i.hp <= 0 && img("ruins").naturalWidth) {
       C.drawImage(img("ruins"), x - r, y - r, r * 2, r * 1.75);
+      collapseBuilding(i, x, y, fxTick);
       continue;
     }
     if (i.hp <= 0) {
@@ -826,6 +957,7 @@ function draw(now) {
     const bounds = baseArt[buildingKey(item)];
     if (bounds) {
       drawBaseBuilding(item, bounds, im, x, y);
+      damagedRoof(item, x, y, tick);
       continue;
     }
     oval(x + 1, y + 2, r * 0.58, r * 0.36, "#27151a4f");
@@ -870,6 +1002,7 @@ function draw(now) {
                 "Wizard Tower": 0.43,
               }[i.key] || 0.49);
       C.drawImage(im, x - width / 2, y - height + foot, width, height);
+      damagedRoof(item, x, y, tick);
       if (i.hp < 1 && !wall) bar(x, y - height + foot - 5, i.hp, "#fea64b");
     }
   }
@@ -909,23 +1042,7 @@ function draw(now) {
     line(a, b - 44, u, end, 1.35, "#fff4b8");
     baseLight(u, end, 8, "#ffa5369f");
   }
-  bursts = bursts.filter((b) => now - b.time < 680);
-  for (let b of bursts) {
-    let [x, y] = point(b.x, b.y),
-      f = (now - b.time) / 680;
-    C.globalAlpha = 1 - f;
-    for (let j = 0; j < 13; j++) {
-      let r = (1 - f) * b.n * 5;
-      oval(
-        x + Math.sin(j * 13) * f * 67,
-        y + Math.cos(j * 17) * f * 60 - f * 35,
-        r,
-        r,
-        j % 3 == 0 ? "#ffd368" : j % 3 == 1 ? "#634139" : "#fa7429",
-      );
-    }
-    C.globalAlpha = 1;
-  }
+  bursts = bursts.filter((b) => destruction(b.item, fxTick - b.tick));
   let a = current();
   if (a && !power(a) && mode != 2 && !finished) {
     let q = groups[pos],

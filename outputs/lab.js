@@ -461,6 +461,7 @@ function reset(m, custom = null, endTick = 11250) {
   schedule(custom || results[rank]?.plan || []);
   for (let i of layoutItems) {
     i.hp = 1;
+    delete i.collapse;
     i.hit = -100;
   }
   cards = deploymentDeck(session);
@@ -661,7 +662,8 @@ function applyState(s) {
     let h = health.get(i.j);
     if (!h || !h[2]) continue;
     if (i.hp > 0 && h[1] <= 0) {
-      bursts.push({ ...i, time: startMs });
+      i.collapse = prev.t ?? s.t;
+      bursts.push({ item: i, tick: i.collapse });
       if (playing && i.key !== "Wall")
         sound.play("building_destroyed_01", 0.43, 320);
     }
@@ -829,7 +831,7 @@ function frame(now) {
     pump();
   }
   last = now;
-  if (drawNeeded || playing || bursts.length) {
+  if (drawNeeded || playing || (finished && bursts.length)) {
     draw(now);
     drawNeeded = false;
   }
@@ -869,6 +871,7 @@ async function init() {
   bindMotion(document);
   sound.init();
   loadScenery();
+  loadEffects();
   [levelArt, referenceLevels, baseArt, motionArt, portraits] =
     await Promise.all([
       api("/art/levels.json"),
