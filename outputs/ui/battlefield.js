@@ -140,6 +140,16 @@ function drawBaseLayer(bounds, x, y, im = img(bounds.image)) {
       bounds.h / 2,
     );
 }
+function baseLight(x, y, radius, color) {
+  const light = C.createRadialGradient(x, y, 0, x, y, radius);
+  light.addColorStop(0, color);
+  light.addColorStop(1, "transparent");
+  C.save();
+  C.globalCompositeOperation = "lighter";
+  C.fillStyle = light;
+  C.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  C.restore();
+}
 function drawBaseBuilding(item, bounds, im, x, y) {
   // Symbols register at the back corner. The layout uses tile centers.
   const back = y - item.n * 10.5;
@@ -153,7 +163,18 @@ function drawBaseBuilding(item, bounds, im, x, y) {
     } else drawBaseLayer(bounds.ground, x, back);
   }
   const still = bounds.image && img(bounds.image);
-  drawBaseLayer(bounds, x, back, still?.naturalWidth ? still : im);
+  const sprite = still?.naturalWidth ? still : im;
+  if (!sprite.naturalWidth) return;
+  drawBaseLayer(bounds, x, back, sprite);
+  if (item.key === "Army Camp") {
+    baseLight(x, y - 4, 43, "#ff793670");
+    baseLight(x, y - 9, 18, "#ffcc78b0");
+  } else if (item.key === "Inferno Tower") {
+    baseLight(x, y, 20, "#ff501496");
+  } else if (item.key === "Elixir Storage" && item.level >= 11) {
+    baseLight(x, y - 24, 26, "#ffa3ff65");
+    baseLight(x + 7, y - 36, 12, "#fff9ff91");
+  }
 }
 function draw(now) {
   let w = field.clientWidth,
