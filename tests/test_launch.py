@@ -40,3 +40,10 @@ class LaunchTests(unittest.TestCase):
                 with launch.running():
                     self.fail()
             cleanup.assert_called_once()
+
+    def test_launcher_recognizes_the_shipped_page(self):
+        with patch.object(launch.urllib.request, "urlopen") as request:
+            request.return_value.__enter__.return_value.read.return_value = (
+                launch.W.parent / "outputs/war.html"
+            ).read_bytes()
+            self.assertTrue(launch.ready())
