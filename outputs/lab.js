@@ -672,6 +672,7 @@ async function init() {
       units[a.id] = { name: a.name, id: a.nativeId || a.id };
   animations = await api("/artlist");
   for (let id of animations) img(id);
+  for (const id of motionArt.models || []) img("model_" + id);
   img("ruins");
   for (let i = 1; i <= 3; i++) img("wall" + i);
   await prepare();

@@ -302,6 +302,49 @@ function trackActors(sample) {
   tracks = next;
 }
 
+function modelPose(actor, tick, blend) {
+  const { type, action, info, air, bearing } = actor;
+  const clock = tick * 16 + (actor.id % 37) * 41;
+  const gait = air ? clock : actor.stride - actor.step * (1 - blend);
+  const period = info.attackMs || 1000;
+  const elapsed = Math.max(0, (tick - actor.start) * 16) % period;
+  const attack = action === "attack" && elapsed < Math.min(period, 800);
+  const row = attack ? 2 : action === "walk" ? 0 : 1;
+  const frame = attack
+    ? Math.floor((16 * elapsed) / Math.min(period, 800))
+    : row === 0
+      ? Math.floor(gait / 48) % 12
+      : Math.floor(clock / (air ? 80 : 130)) % 8;
+  const direction = bearing < 0.35 ? 0 : bearing > 0.65 ? 2 : 1;
+  const size = {
+    28000000: 88,
+    28000001: 74,
+    28000002: 82,
+    28000004: 73,
+    28000006: 83,
+    28000007: 93,
+    73000000: 34,
+    73000001: 51,
+    73000002: 39,
+    73000003: 46,
+  }[type];
+  const lift = air ? (type >= 73000000 ? 17 : 24) : 0;
+  return {
+    frame: [
+      frame * 144,
+      (row * 3 + direction) * 144,
+      144,
+      144,
+      -72,
+      -144 * (0.74 + lift / size),
+    ],
+    mirror: true,
+    scale: size / 144,
+    shadow: size * 0.16,
+    top: -lift - size * 0.53,
+  };
+}
+
 function clipPose(actor, tick, blend) {
   const { sheet, action, bearing, info, air } = actor;
   const elapsed = Math.max(0, (tick - actor.start) * 16);
@@ -341,8 +384,11 @@ function actorPose(actor, tick, blend) {
     actor.fromY + (actor.y - actor.fromY) * blend,
   );
   const hero = actor.type >= 28000000 && actor.type < 29000000;
-  const image = actor.sheet && img(actor.sheet.image);
-  const clip = image?.naturalWidth && clipPose(actor, tick, blend);
+  const model = actor.type >= 28000000 && assets["model_" + actor.type];
+  const image = model || (actor.sheet && img(actor.sheet.image));
+  const clip =
+    image?.naturalWidth &&
+    (model ? modelPose(actor, tick, blend) : clipPose(actor, tick, blend));
   return { ...actor, u, v, hero, image, clip, time: tick + (actor.id % 17) };
 }
 
@@ -352,11 +398,12 @@ function drawActor(actor) {
   C.translate(u, v);
   let top;
   if (clip) {
+    if (clip.shadow) oval(0, 0, clip.shadow, clip.shadow * 0.55, "#25121861");
     if (actor.flip && clip.mirror) C.scale(-1, 1);
     const [sx, sy, w, h, x, y] = clip.frame;
     const k = clip.scale;
     C.drawImage(actor.image, sx, sy, w, h, x * k, y * k, w * k, h * k);
-    top = y * k;
+    top = clip.top ?? y * k;
   } else {
     // Model strips and older installations use the original twelve cells.
     const image = assets[type];
@@ -426,6 +473,13 @@ function draw(now) {
     }
   }
   let t = state.t || 0;
+  const blend = playing ? Math.max(0, Math.min(1, (now - startMs) / lag)) : 1;
+  const tick = (prev.t ?? t) + (t - (prev.t ?? t)) * blend;
+  const actors = (scout.open || editingLevels ? [] : [...tracks.values()]).map(
+    (actor) => actorPose(actor, tick, blend),
+  );
+  actors.sort((a, b) => a.air - b.air || a.v - b.v || a.id - b.id);
+  let cursor = 0;
   for (let i of layoutItems) {
     let [x, y] = point(i.x, i.y),
       wall = i.key == "Wall",
@@ -449,6 +503,13 @@ function draw(now) {
       }
       continue;
     }
+    // Merge by projected feet while retaining wall order. Ruins never hide a troop.
+    while (
+      cursor < actors.length &&
+      !actors[cursor].air &&
+      actors[cursor].v < y
+    )
+      drawActor(actors[cursor++]);
     const item = editingLevels
       ? { ...i, level: draft[address(i)] ?? i.level }
       : i;
@@ -520,13 +581,7 @@ function draw(now) {
     ring(x / 512, y / 512, r / 512, c, c + "36");
     ring(x / 512, y / 512, (r / 512) * ((t % 42) / 42), c + "ac", c + "13");
   }
-  const blend = playing ? Math.max(0, Math.min(1, (now - startMs) / lag)) : 1;
-  const tick = (prev.t ?? t) + (t - (prev.t ?? t)) * blend;
-  const actors = [...tracks.values()].map((actor) =>
-    actorPose(actor, tick, blend),
-  );
-  actors.sort((a, b) => a.air - b.air || a.v - b.v || a.id - b.id);
-  for (const actor of actors) drawActor(actor);
+  for (; cursor < actors.length; cursor++) drawActor(actors[cursor]);
   for (let [, , x, y, dx = 0, dy = 0] of state.shots || []) {
     let p = point(x / 512, y / 512),
       q = point((x - dx) / 512, (y - dy) / 512);
