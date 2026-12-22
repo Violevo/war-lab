@@ -68,11 +68,12 @@ function viewer() {
 test("wall mask and symbol origin follow the draft level without changing the battle", () => {
   const { run, images, elements } = viewer();
   run("draw(0)");
+  const terrain = images[0];
   assert.deepEqual(images.at(-1), ["preview", 6, -21.5, 24, 29]);
   run("editingLevels = true; draft['22,21'] = 14; draw(0)");
   assert.equal(images.at(-1)[0], "original");
   run("editingLevels = false; live = true; draw(0)");
-  assert.deepEqual(images.at(-2), ["map", -1030, -661, 2060, 1455]);
+  assert.deepEqual(images.at(-2), terrain);
   assert.equal(images.at(-1)[0], "original");
   assert.equal(elements.inspect.hidden, true);
   assert.equal(run("layoutItems[0].level"), 15);

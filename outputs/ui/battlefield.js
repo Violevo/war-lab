@@ -236,11 +236,8 @@ function draw(now) {
   cy = h / 2 + oy;
   C.translate(cx, cy);
   C.scale(scale, scale);
-  let terrain = img("terrain");
-  if (terrain.naturalWidth) {
-    if (!live) drawBaseTerrain(terrain, w, h);
-    else C.drawImage(terrain, -1030, -661, 2060, 1455);
-  }
+  const terrain = img("terrain");
+  if (terrain.naturalWidth) drawBaseTerrain(terrain, w, h);
   if (grid) {
     const edge = scout.open ? 3 : 0;
     for (let j = edge; j <= 50 - edge; j++) {
