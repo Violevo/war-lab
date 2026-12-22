@@ -130,20 +130,30 @@ function drawBaseTerrain(terrain) {
     terrain.naturalHeight * unit,
   );
 }
-function drawBaseBuilding(i, im, x, y) {
-  const bounds = baseArt[buildingKey(i)];
-  if (!bounds) return false;
-  // Symbols are registered at the back corner of the footprint. The
-  // layout and hit testing use its center, including for one-tile walls.
+function drawBaseLayer(bounds, x, y, im = img(bounds.image)) {
   if (im.naturalWidth)
     C.drawImage(
       im,
       x + bounds.x / 2,
-      y - i.n * 10.5 + bounds.y / 2,
+      y + bounds.y / 2,
       bounds.w / 2,
       bounds.h / 2,
     );
-  return true;
+}
+function drawBaseBuilding(item, bounds, im, x, y) {
+  // Symbols register at the back corner. The layout uses tile centers.
+  const back = y - item.n * 10.5;
+  if (bounds.ground) {
+    if (item.key === "Army Camp") {
+      // The ring of stones centers on the fire, unlike the offset shadows.
+      const stones = img(bounds.ground.image);
+      const w = bounds.ground.w * 0.45;
+      const h = bounds.ground.h * 0.45;
+      if (stones.naturalWidth) C.drawImage(stones, x - w / 2, y - h / 2, w, h);
+    } else drawBaseLayer(bounds.ground, x, back);
+  }
+  const still = bounds.image && img(bounds.image);
+  drawBaseLayer(bounds, x, back, still?.naturalWidth ? still : im);
 }
 function draw(now) {
   let w = field.clientWidth,
@@ -200,7 +210,11 @@ function draw(now) {
       ? { ...i, level: draft[address(i)] ?? i.level }
       : i;
     let im = editingLevels ? buildingArt(item) : i.im;
-    if (!live && drawBaseBuilding(item, im, x, y)) continue;
+    const bounds = !live && baseArt[buildingKey(item)];
+    if (bounds) {
+      drawBaseBuilding(item, bounds, im, x, y);
+      continue;
+    }
     oval(x + 1, y + 2, r * 0.58, r * 0.36, "#27151a4f");
     if (im.naturalWidth) {
       let width = wall
