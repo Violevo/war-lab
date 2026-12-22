@@ -33,6 +33,7 @@
           <span id="clock">3:00</span><span id="score"></span>
         </div>
         <nav>
+          <button id="inspect" hidden>View base</button>
           <button id="range" title="Show grid">◎</button
           ><button onclick="zoom(.8)">−</button
           ><button id="fit" onclick="resetView()">100%</button
@@ -60,6 +61,7 @@
       <small id="hint"></small>
     </aside>
   </main>
+  <dialog id="scout" aria-label="Base viewer"></dialog>
   <dialog id="modal"></dialog>
   <script src="/lab.js"></script>
   <script src="/ui/review.js"></script>

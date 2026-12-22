@@ -255,6 +255,23 @@ dialog::backdrop {
   background: #040912bf;
   backdrop-filter: blur(4px);
 }
+#scout {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+#scout #field {
+  inset: 0;
+  cursor: grab;
+}
+#scout #field:active {
+  cursor: grabbing;
+}
 dialog .row {
   margin: 10px 0;
 }

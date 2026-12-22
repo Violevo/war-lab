@@ -47,6 +47,29 @@ function resetView() {
   ox = oy = 0;
   zoom(1);
 }
+const scout = $("scout");
+$("inspect").onclick = () => {
+  if (scout.open) return scout.close();
+  if (!session || live || busy || pending || finished) return;
+  const camera = { z, ox, oy, grid };
+  const section = field.parentElement;
+  const nav = $("inspect").parentElement;
+  press = mouse = null;
+  grid = false;
+  scout.append(field, nav);
+  $("inspect").textContent = "Exit view";
+  scout.onclose = () => {
+    section.prepend(field);
+    section.append(nav);
+    $("inspect").textContent = "View base";
+    press = mouse = null;
+    ({ z, ox, oy, grid } = camera);
+    zoom(1);
+    $("inspect").focus();
+  };
+  scout.showModal();
+  resetView();
+};
 function spirit(type, t) {
   let hero = type >= 28000000 && type < 29000000;
   let col =
@@ -188,7 +211,13 @@ function draw(now) {
   C.setTransform(d, 0, 0, d, 0, 0);
   C.fillStyle = "#241517";
   C.fillRect(0, 0, w, h);
-  scale = Math.min(w / 1450, h / 1090) * z;
+  const hideViewer = !session || live || finished;
+  if ($("inspect").hidden !== hideViewer) $("inspect").hidden = hideViewer;
+  // Fit all 44 buildable tiles plus roof clearance in the dedicated viewer.
+  // Practice still needs the full 50-tile deployment area.
+  scale =
+    (scout.open ? Math.min(w / 1310, h / 1010) : Math.min(w / 1450, h / 1090)) *
+    z;
   cx = w / 2 + ox;
   cy = h / 2 + oy;
   C.translate(cx, cy);
@@ -198,11 +227,13 @@ function draw(now) {
     if (!live) drawBaseTerrain(terrain);
     else C.drawImage(terrain, -1030, -661, 2060, 1455);
   }
-  if (grid)
-    for (let j = 0; j <= 50; j++) {
-      line(...point(0, j), ...point(50, j), 1, "#fff3");
-      line(...point(j, 0), ...point(j, 50), 1, "#fff3");
+  if (grid) {
+    const edge = scout.open ? 3 : 0;
+    for (let j = edge; j <= 50 - edge; j++) {
+      line(...point(edge, j), ...point(50 - edge, j), 1, "#fff3");
+      line(...point(j, edge), ...point(j, 50 - edge), 1, "#fff3");
     }
+  }
   let t = state.t || 0;
   for (let i of layoutItems) {
     let [x, y] = point(i.x, i.y),
@@ -281,6 +312,7 @@ function draw(now) {
       if (i.hp < 1 && !wall) bar(x, y - height + foot - 5, i.hp, "#fea64b");
     }
   }
+  if (scout.open) return;
   if (editingLevels) {
     for (let i of picked) ring(i.x, i.y, i.n * 0.62, "#fff9ca", "#ffc35b60");
     if (mouse) ring(mouse.x, mouse.y, 0.6, "white");
@@ -418,7 +450,7 @@ function draw(now) {
 field.onpointerdown = (e) => {
   field.setPointerCapture(e.pointerId);
   let p = world(e);
-  if (editingLevels && e.button == 0) {
+  if (!scout.open && editingLevels && e.button == 0) {
     selectItem(
       layoutItems.find(
         (i) => Math.abs(i.x - p.x) < i.n / 2 && Math.abs(i.y - p.y) < i.n / 2,
@@ -428,7 +460,7 @@ field.onpointerdown = (e) => {
     return;
   }
   press = {
-    pan: !mode || e.button != 0 || e.shiftKey,
+    pan: scout.open || !mode || e.button != 0 || e.shiftKey,
     p,
     x: e.clientX,
     y: e.clientY,
@@ -476,7 +508,8 @@ $("range").onclick = () => {
   drawNeeded = true;
 };
 window.onkeydown = (e) => {
-  if (editingLevels || modal.open) return;
+  if (scout.open || editingLevels || modal.open || e.target === $("inspect"))
+    return;
   if (e.key == " " && mode != 2) {
     e.preventDefault();
     toggle();
