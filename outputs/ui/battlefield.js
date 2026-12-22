@@ -257,7 +257,12 @@ function trackActors(sample) {
       fromY = old?.y ?? y;
     const distance = Math.hypot(x - fromX, y - fromY);
     const moving = distance > 0.002;
-    const action = moving ? "walk" : aim ? "attack" : "idle";
+    const action =
+      aim && (!moving || info.mobileAttack)
+        ? "attack"
+        : moving
+          ? "walk"
+          : "idle";
     const dx = moving ? x - fromX : aim ? aim.x - x : 0;
     const dy = moving ? y - fromY : aim ? aim.y - y : 0;
     const horizontal = dx - dy,
@@ -288,6 +293,7 @@ function trackActors(sample) {
       sheet,
       aim,
       target,
+      release: old?.start === start ? old.release : undefined,
       tick: sample.t,
       action,
       start,
@@ -299,7 +305,32 @@ function trackActors(sample) {
       step,
     });
   }
+  // Anchor a ranged release to a new shot only when both the catalogue
+  // and the observed origin identify a single plausible shooter.
+  const existing = new Set((prev.shots || []).map(([id]) => id));
+  for (const [id, type, x, y] of sample.shots || []) {
+    const sources = motionArt.sources?.[type];
+    if (existing.has(id) || !sources?.actors || sources.buildings) continue;
+    const candidates = [...next.values()].filter(
+      (a) =>
+        a.action === "attack" &&
+        sources.actors.includes(a.type) &&
+        Math.hypot(a.x - x / 512, a.y - y / 512) < 1.3,
+    );
+    if (candidates.length === 1) candidates[0].release = sample.t;
+  }
   tracks = next;
+}
+
+// Release timing is cosmetic. A lock supplies a bearing, never a damage event.
+// Leave a wind-up on the first swing and play the recovery across the cycle boundary.
+function attackPhase(actor, tick, windup = 0.45) {
+  const period = actor.info.attackMs || 1000;
+  const elapsed = (tick - (actor.release ?? actor.start)) * 16;
+  const age = elapsed - (actor.release == null ? period * 0.8 : 0);
+  if (age < 0) return age;
+  const cycle = age % period;
+  return cycle >= period * (1 - windup) ? cycle - period : cycle;
 }
 
 function modelPose(actor, tick, blend) {
@@ -307,8 +338,10 @@ function modelPose(actor, tick, blend) {
   const clock = tick * 16 + (actor.id % 37) * 41;
   const gait = air ? clock : actor.stride - actor.step * (1 - blend);
   const period = info.attackMs || 1000;
-  const elapsed = Math.max(0, (tick - actor.start) * 16) % period;
-  const attack = action === "attack" && elapsed < Math.min(period, 800);
+  const windup = 0.375 * Math.min(period, 800);
+  const elapsed = attackPhase(actor, tick, windup / period) + windup;
+  const attack =
+    action === "attack" && elapsed >= 0 && elapsed < Math.min(period, 800);
   const row = attack ? 2 : action === "walk" ? 0 : 1;
   const frame = attack
     ? Math.floor((16 * elapsed) / Math.min(period, 800))
@@ -347,7 +380,6 @@ function modelPose(actor, tick, blend) {
 
 function clipPose(actor, tick, blend) {
   const { sheet, action, bearing, info, air } = actor;
-  const elapsed = Math.max(0, (tick - actor.start) * 16);
   const clock = tick * 16 + (actor.id % 37) * 41;
   const index = sheet[action] ?? sheet.idle ?? sheet.walk ?? 0;
   const clip = sheet.clips[index];
@@ -366,15 +398,23 @@ function clipPose(actor, tick, blend) {
   if (action === "attack" && index !== sheet.walk && index !== sheet.idle) {
     const length = (frames.length * 1000) / clip.fps;
     const cycle = info.attackMs || length;
-    ms = (elapsed % cycle) * Math.max(1, length / cycle);
-    if (ms >= length && sheet.idle != null)
-      return clipPose({ ...actor, action: "idle" }, tick, blend);
+    const contact =
+      (Math.min(frames.length - 1, sheet.contact || 0) * 1000) / clip.fps;
+    const rate = Math.max(1, length / cycle);
+    const age = attackPhase(actor, tick, contact / rate / cycle);
+    ms = contact + age * rate;
+    if (ms < 0 || ms >= length) {
+      if (sheet.idle != null)
+        return clipPose({ ...actor, action: "idle" }, tick, blend);
+      ms = 0;
+    }
   }
   const frame = frames[Math.floor((ms * clip.fps) / 1000) % frames.length];
   return {
     frame,
     scale: (clip.scale * (info.scale || 1)) / 2,
     mirror: views.length > 1,
+    pivot: clip.pivots?.[direction],
   };
 }
 
@@ -403,7 +443,16 @@ function drawActor(actor) {
     const [sx, sy, w, h, x, y] = clip.frame;
     const k = clip.scale;
     C.drawImage(actor.image, sx, sy, w, h, x * k, y * k, w * k, h * k);
-    top = clip.top ?? y * k;
+    // The bar stays above the wing stroke, even when the wings fold.
+    if (clip.top == null && actor.sheet.roof == null) {
+      const rest = actor.sheet.clips[actor.sheet.idle ?? actor.sheet.walk ?? 0];
+      actor.sheet.roof =
+        (Math.min(...rest.directions.flat().map((f) => f[5])) *
+          rest.scale *
+          (actor.info.scale || 1)) /
+        2;
+    }
+    top = clip.top ?? actor.sheet.roof;
   } else {
     // Model strips and older installations use the original twelve cells.
     const image = assets[type];
@@ -436,8 +485,153 @@ function drawActor(actor) {
     } else spirit(type, time);
   }
   C.restore();
-  if (max > 0 && (hero || hp < max))
-    bar(u, v + top - 4, hp / max, team === 1 ? "#ff6663" : "#a0ff71");
+  if (max > 0 && hp >= 0 && (hero || hp < max)) {
+    const radius = hero ? 15 : 10;
+    line(
+      u - radius - 1,
+      v + top - 3,
+      u + radius + 1,
+      v + top - 3,
+      4.6,
+      "#211523",
+    );
+    line(
+      u - radius,
+      v + top - 3,
+      u - radius + (2 * radius * hp) / max,
+      v + top - 3,
+      2.7,
+      team === 1 ? "#ff6663" : "#a0ff71",
+    );
+  }
+}
+
+function drawAttack(actor, tick) {
+  if (actor.action !== "attack" || !actor.aim) return;
+  const { type, u, v, aim, bearing, flip } = actor;
+  const age = attackPhase(actor, tick);
+  const [x, y] = point(aim.x, aim.y);
+  const height = tracks.get(actor.target)?.air ? 32 : aim.n ? aim.n * 5 : 10;
+  const end = y - height;
+  if (type === 4000005 || type === 4000057) {
+    if (age < -340 || age > 0) return;
+    const f = 1 + age / 340;
+    const bx = u + (x - u) * f,
+      by = v - 24 + (end - v + 24) * f * f;
+    oval(bx, by, 3.6, 4, "#241827");
+    oval(bx - 1, by - 1, 1.6, 1.7, "#737189");
+    oval(bx + 1, by - 4, 1.3, 1.3, "#ffb634");
+    return;
+  }
+  if (![4000008, 4000059, 4000063].includes(type)) return;
+  const electric = type === 4000059;
+  const duration = type === 4000063 ? 700 : electric ? 190 : 420;
+  const f = (age + duration * 0.72) / duration;
+  if (f < 0 || f > 1) return;
+  const angle = bearing * Math.PI;
+  const { pivot, scale: k } = actor.clip || {};
+  const sx =
+    u + (flip ? -1 : 1) * (pivot ? pivot[0] * k : Math.sin(angle) * 21);
+  const sy =
+    v + (pivot ? pivot[1] * k : -(electric ? 45 : 30) - Math.cos(angle) * 10);
+  C.save();
+  C.globalAlpha = Math.min(1, f * 7, (1 - f) * 5);
+  if (electric || type === 4000063) {
+    const color = electric ? "#69caff" : "#ff6f19";
+    let px = sx,
+      py = sy;
+    for (let i = 1; i <= 9; i++) {
+      const r = i / 9,
+        wobble = electric && i < 9 ? 4 : 0;
+      const tx =
+        sx + (x - sx) * r + Math.sin(i * 7 + Math.floor(tick / 2)) * wobble;
+      const ty =
+        sy + (end - sy) * r + Math.cos(i * 5 + Math.floor(tick / 2)) * wobble;
+      line(px, py, tx, ty, 4, color);
+      line(px, py, tx, ty, 1.6, "#ffffed");
+      px = tx;
+      py = ty;
+    }
+    baseLight(x, end, 17, color);
+  } else {
+    const front = Math.min(1, f * 2.6);
+    const back = Math.max(0, (f - 0.52) * 2.08);
+    // Overlap soft flame edges, then draw a narrower, hotter core.
+    for (const [width, color] of [
+      [1.5, "#ff491542"],
+      [1, "#ff801ec9"],
+      [0.52, "#fff8a9"],
+    ]) {
+      for (let i = 0; i <= 16; i++) {
+        const r = front - ((front - back) * i) / 16;
+        const wave = Math.sin(7 * r - tick * 0.43 + actor.id);
+        const size = width * (1.7 + 4.8 * r) * (0.88 + 0.12 * wave);
+        const px = sx + (x - sx) * r + wave * r * 3;
+        const py = sy + (end - sy) * r + Math.cos(13 * r + tick * 0.38) * r * 2;
+        oval(px, py, size, size, color);
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const r = front * ((i * 0.73 + f * 2) % 1);
+      oval(
+        sx + (x - sx) * r + Math.sin(i * 17) * r * 10,
+        sy + (end - sy) * r - Math.cos(i * 13) * r * 8 - f * 7,
+        1,
+        1.6,
+        "#ffdd69",
+      );
+    }
+    baseLight(sx, sy, 12, "#ff742979");
+    if (front === 1) baseLight(x, end, 20, "#ff7d2c9f");
+  }
+  C.restore();
+}
+
+function drawProjectiles(blend) {
+  const before = new Map((prev.shots || []).map((s) => [s[0], s]));
+  for (const shot of state.shots || []) {
+    const [id, type, x, y] = shot;
+    const old = before.get(id) || shot;
+    const dx = x - old[2],
+      dy = y - old[3];
+    const [u, v] = point(
+      (x - dx * (1 - blend)) / 512,
+      (y - dy * (1 - blend)) / 512,
+    );
+    const hint = motionArt.projectiles?.[type];
+    const kind = hint?.family;
+    const h = Math.max(10, Math.min(38, (hint?.startHeight || 1.2) * 19));
+    const py = v - h;
+    const angle = Math.atan2((dx + dy) * 0.75, dx - dy);
+    const shaft = kind === "arrow" || kind === "bolt";
+    const shell = kind === "mortar" || kind === "cannon";
+    const tail = shaft ? 9 : shell ? 4 : 12;
+    const color =
+      {
+        heal: "#ffe990",
+        magic: "#c280ff",
+        frost: "#84dfff",
+        wind: "#e0faff",
+        arrow: "#634029",
+        bolt: "#692046",
+        fire: "#ff6823",
+        missile: "#ff9a46",
+      }[kind] || "#e99e64";
+    if (dx || dy)
+      line(
+        u,
+        py,
+        u - Math.cos(angle) * tail,
+        py - Math.sin(angle) * tail,
+        shaft ? 1.2 : 2.6,
+        color + "bf",
+      );
+    if (!shaft && !shell)
+      baseLight(u, py, kind === "heal" ? 9 : 7, color + "b0");
+    const r = shaft ? 1.45 : shell ? 3 : 2.45;
+    oval(u, py, r, r, shell ? "#342638" : "#fff4c9");
+    if (shell) oval(u - 0.8, py - 1, 1.1, 1.1, "#c59873");
+  }
 }
 
 function draw(now) {
@@ -571,6 +765,11 @@ function draw(now) {
     return;
   }
   for (let [id, type, x, y, r] of state.spells || []) {
+    if (type === 26000054 || type === 26000012) {
+      // Warden auras overlap in crowded fights. Keep ground troops readable.
+      ring(x / 512, y / 512, r / 512, "#ffe9a87a", "#ffe9a80b");
+      continue;
+    }
     let c =
       {
         26000002: "#f366ff",
@@ -582,17 +781,18 @@ function draw(now) {
     ring(x / 512, y / 512, (r / 512) * ((t % 42) / 42), c + "ac", c + "13");
   }
   for (; cursor < actors.length; cursor++) drawActor(actors[cursor]);
-  for (let [, , x, y, dx = 0, dy = 0] of state.shots || []) {
-    let p = point(x / 512, y / 512),
-      q = point((x - dx) / 512, (y - dy) / 512);
-    line(p[0], p[1] - 24, q[0], q[1] - 24, 4, "#ff8a32");
-    oval(p[0], p[1] - 24, 4, 4, "#fff5aa");
-  }
-  for (let [, , x, y, sx, sy] of state.beams || []) {
-    let [u, v] = point(x / 512, y / 512),
-      [a, b] = point(sx / 512 + 1, sy / 512 + 1);
-    line(a, b - 44, u, v - 25, 5, "#ff5422");
-    line(a, b - 44, u, v - 25, 2, "#fff4b8");
+  for (const actor of actors) drawAttack(actor, tick);
+  drawProjectiles(blend);
+  for (let [source, target, x, y, sx, sy] of state.beams || []) {
+    const item = buildingsById.get(source);
+    const [u, v] = point(x / 512, y / 512);
+    const [a, b] = item
+      ? point(item.x, item.y)
+      : point(sx / 512 + 1, sy / 512 + 1);
+    const end = v - (tracks.get(target)?.air ? 32 : 14);
+    line(a, b - 44, u, end, 3.4, "#ff5422be");
+    line(a, b - 44, u, end, 1.35, "#fff4b8");
+    baseLight(u, end, 8, "#ffa5369f");
   }
   bursts = bursts.filter((b) => now - b.time < 680);
   for (let b of bursts) {

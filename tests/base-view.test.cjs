@@ -181,11 +181,43 @@ test("troop tracks keep IDs, direction and footing across movement and target ch
   assert.equal(run("actorPose(actor(),19,1).clip.scale"), 0.6);
   assert.deepEqual(
     Array.from(run("actorPose(actor(),19,1).clip.frame")),
-    [3, 0, 40, 50, -16, -37],
+    [0, 0, 40, 50, -16, -37],
   );
   run("sample(20,35,35)");
   assert.equal(run("actor().action"), "idle");
   assert.equal(run("actor().fromX"), 35);
   run("trackActors({ t: 21, actors: [] })");
   assert.equal(run("tracks.size"), 0);
+});
+
+test("observed shots align attack markers without triggering neighboring troops", () => {
+  const { run } = viewer();
+  run(`
+    const frames = [0,1,2,3].map(i=>[i,0,20,28,-9,-26]);
+    const shotClip = {fps:10,directions:[frames],pivots:[[11,-16]],scale:1};
+    motionArt = {
+      actors:{4000001:{levels:["archer"],attackMs:1000}},
+      sources:{6000001:{actors:[4000001]}},
+      sheets:{archer:{clips:[shotClip,shotClip],idle:0,attack:1,contact:2}}
+    };
+    buildingsById.set(500000001,{x:3,y:4});
+    function shoot(t,ids,shot){
+      trackActors({t,actors:ids.map(id=>[id,4000001,512,512,10,10]),
+        vis:ids.map(id=>[id,0,1,-1,-1,500000001,0]),shots:shot});
+      prev.shots=shot;
+    }
+    const one = [[99,6000001,520,525]];
+    shoot(0,[2],[]);
+    shoot(40,[2],one);
+    const release = tracks.get(2);
+  `);
+  assert.equal(run("release.release"), 40);
+  assert.equal(run("clipPose(release,40,1).frame[0]"), 2);
+  assert.deepEqual(Array.from(run("clipPose(release,40,1).pivot")), [11, -16]);
+  run("shoot(44,[2],one)");
+  assert.equal(run("tracks.get(2).release"), 40);
+  run("shoot(49,[2,3],[[100,6000001,520,525]])");
+  assert.equal(run("tracks.get(3).release"), undefined);
+  assert.equal(run("tracks.get(2).release"), 40);
+  assert.equal(run("clipPose(release,102.5,1).frame[0]"), 2);
 });
