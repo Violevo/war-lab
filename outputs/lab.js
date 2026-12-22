@@ -257,6 +257,7 @@ function reset(m, custom = null, endTick = 11250) {
   queue = [];
   state = { t: 0, stars: 0, pct: 0, actors: [] };
   prev = state;
+  tracks.clear();
   speed = 1;
   credit = 0;
   bursts = [];
@@ -368,6 +369,10 @@ async function prepare(options = cfg) {
       i.secret = session.secret.includes(i.j);
     }
     layoutItems.sort((a, b) => a.x + a.y - b.x - b.y);
+    // Replay placement IDs use the original document order, before depth sorting.
+    buildingsById = new Map(layoutItems.map((i) => [500000000 + i.j, i]));
+    for (const group of [session.composition.units, session.composition.sieges])
+      for (const item of group || []) preloadMotion(item);
     $("base").innerHTML =
       "<b>" +
       esc(cfg.title) +
@@ -446,6 +451,7 @@ function applyState(s) {
   state = s;
   lag = Math.max(16, Math.min(180, ((s.t - prev.t) * 16) / speed));
   startMs = performance.now();
+  trackActors(s);
   let health = new Map(s.hp.map((a) => [a[0], a]));
   for (let i of layoutItems) {
     let h = health.get(i.j);
@@ -643,11 +649,12 @@ function end() {
   review();
 }
 async function init() {
-  [levelArt, referenceLevels, baseArt] = await Promise.all([
+  [levelArt, referenceLevels, baseArt, motionArt] = await Promise.all([
     api("/art/levels.json"),
     api("/reference-levels"),
     // Older installations can still display their original sprites.
     api("/art/base_view.json").catch(() => ({})),
+    api("/art/motion.json").catch(() => ({})),
   ]);
   if (!cfg.levels) cfg.levels = cfg.layout ? {} : referenceLevels;
 

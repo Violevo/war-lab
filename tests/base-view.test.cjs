@@ -151,3 +151,41 @@ test("inspection pans in Solo and restores the prior camera on exit", () => {
   elements.scout.close();
   assert.equal(run("grid && z === 2 && ox === 7 && oy === 8 && !press"), true);
 });
+
+test("troop tracks keep IDs, direction and footing across movement and target changes", () => {
+  const { run } = viewer();
+  run(`
+    const cell = (x) => [x, 0, 40, 50, -16, -37];
+    const directions = [0, 1, 2].map(i => [cell(i), cell(i + 3)]);
+    const clip = { fps: 10, directions, scale: 1.2 };
+    motionArt = { actors: { 4000001: { levels: ["low", "high"], speed: 200, attackMs: 1000 } },
+      sheets: { high: { image: "archer", clips: [clip, clip, clip], idle: 0, walk: 1, attack: 2 } } };
+    assets.archer = { naturalWidth: 240 };
+    buildingsById.set(500000009, {x: 19, y: 18});
+    const sample = (t, x, y, target = -1) => trackActors({t,
+      actors: [[13, 4000001, x*512, y*512, 9, 10]],
+      vis: [[7, 1, 1], [13, 0, 2, -1, -1, target, 0]]});
+    const actor = () => tracks.get(13);
+    sample(1, 20, 20);
+    sample(11, 20, 20.25);
+  `);
+  assert.equal(run("actor().team"), 0);
+  assert.equal(run("actor().action"), "walk");
+  assert.equal(run("actor().flip"), true);
+  assert.equal(run("actor().step"), 125);
+  assert.equal(run("actorPose(actor(),6,0.5).u"), -1.75);
+  run("sample(12,20,20.25,500000009);sample(19,20,20.25,500000009)");
+  assert.equal(run("actor().action"), "attack");
+  assert.equal(run("actor().start"), 12);
+  assert.equal(run("actor().flip"), false);
+  assert.equal(run("actorPose(actor(),19,1).clip.scale"), 0.6);
+  assert.deepEqual(
+    Array.from(run("actorPose(actor(),19,1).clip.frame")),
+    [3, 0, 40, 50, -16, -37],
+  );
+  run("sample(20,35,35)");
+  assert.equal(run("actor().action"), "idle");
+  assert.equal(run("actor().fromX"), 35);
+  run("trackActors({ t: 21, actors: [] })");
+  assert.equal(run("tracks.size"), 0);
+});

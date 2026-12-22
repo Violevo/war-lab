@@ -215,6 +215,184 @@ function drawBaseBuilding(item, bounds, im, x, y) {
   if (item.hp < 1 && item.key !== "Wall")
     bar(x, back + bounds.y / 2 - 5, item.hp, "#fea64b");
 }
+let motionArt = {},
+  tracks = new Map(),
+  buildingsById = new Map();
+
+function motionSheet(type, level) {
+  const levels = motionArt.actors?.[type]?.levels;
+  if (!levels) return;
+  return motionArt.sheets[levels[level - 1] || levels.findLast(Boolean)];
+}
+function preloadMotion(item) {
+  const sheet = motionSheet(item.id, item.level);
+  if (sheet) img(sheet.image);
+  for (const passenger of item.garrison || []) preloadMotion(passenger);
+}
+
+// Capture once per engine snapshot. Redraws and camera changes never advance a gait.
+function trackActors(sample) {
+  const next = new Map();
+  const visuals = new Map((sample.vis || []).map((v) => [v[0], v]));
+  const positions = new Map();
+  for (const [id, , x, y] of sample.actors || [])
+    positions.set(id, { x: x / 512, y: y / 512 });
+  for (const [id, type, , , hp, max] of sample.actors || []) {
+    if (max > 0 && hp <= 0) continue;
+    const { x, y } = positions.get(id);
+    const [, team, level, , , target, flags] = visuals.get(id) || [];
+    const info = motionArt.actors?.[type] || {};
+    const sheet = motionSheet(type, level);
+    const air = flags >= 0 ? !!(flags & 1) : !!info.flying;
+    const aim = positions.get(target) || buildingsById.get(target);
+    let old = tracks.get(id);
+    // A recall or a new summon should never slide across the board.
+    if (
+      old?.type !== type ||
+      sample.t < old.tick ||
+      Math.hypot(x - old.x, y - old.y) > 4
+    )
+      old = null;
+    const fromX = old?.x ?? x,
+      fromY = old?.y ?? y;
+    const distance = Math.hypot(x - fromX, y - fromY);
+    const moving = distance > 0.002;
+    const action = moving ? "walk" : aim ? "attack" : "idle";
+    const dx = moving ? x - fromX : aim ? aim.x - x : 0;
+    const dy = moving ? y - fromY : aim ? aim.y - y : 0;
+    const horizontal = dx - dy,
+      vertical = dx + dy;
+    // One half turn, from up to down. The opposite side is mirrored.
+    const bearing =
+      dx || dy
+        ? Math.atan2(Math.abs(horizontal), -vertical) / Math.PI
+        : (old?.bearing ?? 0.75);
+    const flip =
+      Math.abs(horizontal) > 0.001 ? horizontal < 0 : (old?.flip ?? false);
+    const start =
+      old?.action === action && (action !== "attack" || old.target === target)
+        ? old.start
+        : sample.t;
+    const stride = old?.stride ?? (id % 31) * 29;
+    const step = (distance * 100000) / (info.speed || 200);
+    next.set(id, {
+      id,
+      type,
+      x,
+      y,
+      hp,
+      max,
+      team,
+      air,
+      info,
+      sheet,
+      aim,
+      target,
+      tick: sample.t,
+      action,
+      start,
+      bearing,
+      flip,
+      fromX,
+      fromY,
+      stride: stride + step,
+      step,
+    });
+  }
+  tracks = next;
+}
+
+function clipPose(actor, tick, blend) {
+  const { sheet, action, bearing, info, air } = actor;
+  const elapsed = Math.max(0, (tick - actor.start) * 16);
+  const clock = tick * 16 + (actor.id % 37) * 41;
+  const index = sheet[action] ?? sheet.idle ?? sheet.walk ?? 0;
+  const clip = sheet.clips[index];
+  const views = clip.directions;
+  const direction =
+    views.length === 3
+      ? bearing < 0.35
+        ? 0
+        : bearing > 0.65
+          ? 2
+          : 1
+      : Math.round(bearing * (views.length - 1));
+  const frames = views[direction];
+  let ms = clock;
+  if (action === "walk" && !air) ms = actor.stride - actor.step * (1 - blend);
+  if (action === "attack" && index !== sheet.walk && index !== sheet.idle) {
+    const length = (frames.length * 1000) / clip.fps;
+    const cycle = info.attackMs || length;
+    ms = (elapsed % cycle) * Math.max(1, length / cycle);
+    if (ms >= length && sheet.idle != null)
+      return clipPose({ ...actor, action: "idle" }, tick, blend);
+  }
+  const frame = frames[Math.floor((ms * clip.fps) / 1000) % frames.length];
+  return {
+    frame,
+    scale: (clip.scale * (info.scale || 1)) / 2,
+    mirror: views.length > 1,
+  };
+}
+
+function actorPose(actor, tick, blend) {
+  const [u, v] = point(
+    actor.fromX + (actor.x - actor.fromX) * blend,
+    actor.fromY + (actor.y - actor.fromY) * blend,
+  );
+  const hero = actor.type >= 28000000 && actor.type < 29000000;
+  const image = actor.sheet && img(actor.sheet.image);
+  const clip = image?.naturalWidth && clipPose(actor, tick, blend);
+  return { ...actor, u, v, hero, image, clip, time: tick + (actor.id % 17) };
+}
+
+function drawActor(actor) {
+  const { u, v, type, team, hp, max, hero, air, clip, time } = actor;
+  C.save();
+  C.translate(u, v);
+  let top;
+  if (clip) {
+    if (actor.flip && clip.mirror) C.scale(-1, 1);
+    const [sx, sy, w, h, x, y] = clip.frame;
+    const k = clip.scale;
+    C.drawImage(actor.image, sx, sy, w, h, x * k, y * k, w * k, h * k);
+    top = y * k;
+  } else {
+    // Model strips and older installations use the original twelve cells.
+    const image = assets[type];
+    const size = hero
+      ? 64
+      : type >= 73000000
+        ? 35
+        : { 4000052: 93, 4000008: 66, 4000065: 52, 4000005: 42 }[type] || 32;
+    const lift = air && type >= 28000000 ? 24 : 0;
+    oval(0, 0, size * 0.21, size * 0.1, "#25121861");
+    if (actor.flip) C.scale(-1, 1);
+    top = -48;
+    if (image?.naturalWidth) {
+      const fw = image.naturalWidth / 12,
+        h = (image.height * size) / fw;
+      top = -h * (type >= 28000000 ? 0.82 : 1) - lift;
+      const frame =
+        !air && actor.action !== "walk" ? 0 : Math.floor(time / 5) % 12;
+      C.drawImage(
+        image,
+        frame * fw,
+        0,
+        fw,
+        image.height,
+        -size / 2,
+        top,
+        size,
+        h,
+      );
+    } else spirit(type, time);
+  }
+  C.restore();
+  if (max > 0 && (hero || hp < max))
+    bar(u, v + top - 4, hp / max, team === 1 ? "#ff6663" : "#a0ff71");
+}
+
 function draw(now) {
   let w = field.clientWidth,
     h = field.clientHeight,
@@ -342,63 +520,13 @@ function draw(now) {
     ring(x / 512, y / 512, r / 512, c, c + "36");
     ring(x / 512, y / 512, (r / 512) * ((t % 42) / 42), c + "ac", c + "13");
   }
-  let blend = Math.min(1, (now - startMs) / lag),
-    before = new Map((prev.actors || []).map((a) => [a[0], a]));
-  for (let [j, a] of (state.actors || []).entries()) {
-    let [id, type, x, y, hp, max] = a,
-      old = before.get(id) || a,
-      visual = state.vis[j] || [],
-      enemy = visual[1] == 1,
-      hero = type >= 28000000 && type < 29000000;
-    let [u, v] = point(
-      (old[2] + (x - old[2]) * blend) / 512,
-      (old[3] + (y - old[3]) * blend) / 512,
-    );
-    let im = assets[type],
-      size = hero
-        ? 76
-        : type >= 73000000
-          ? 44
-          : type == 4000052
-            ? 93
-            : type == 4000008
-              ? 66
-              : type == 4000065
-                ? 52
-                : type == 4000005
-                  ? 42
-                  : 32;
-    C.save();
-    C.translate(u, v);
-    oval(0, 0, 13, 6, "#25121861");
-    if (hero) {
-      oval(0, 0, 18, 10, enemy ? "#c63227a0" : "#54bf7599");
-      C.strokeStyle = enemy ? "#ff7358" : "#b5ff86";
-      C.lineWidth = 2;
-      C.stroke();
-    }
-    if (x - old[2] < y - old[3]) C.scale(-1, 1);
-    let top = -48;
-    if (im?.naturalWidth) {
-      let fw = im.naturalWidth / 12,
-        hh = (im.height * size) / fw;
-      top = -hh + (hero || type >= 73000000 ? hh * 0.16 : -5);
-      C.drawImage(
-        im,
-        (Math.floor((t + (id % 17)) / 5) % 12) * fw,
-        0,
-        fw,
-        im.height,
-        -size / 2,
-        top,
-        size,
-        hh,
-      );
-    } else spirit(type, t + id);
-    if (max > 0 && (hero || hp < max))
-      bar(0, top - 5, hp / max, enemy ? "#ff6663" : "#a0ff71");
-    C.restore();
-  }
+  const blend = playing ? Math.max(0, Math.min(1, (now - startMs) / lag)) : 1;
+  const tick = (prev.t ?? t) + (t - (prev.t ?? t)) * blend;
+  const actors = [...tracks.values()].map((actor) =>
+    actorPose(actor, tick, blend),
+  );
+  actors.sort((a, b) => a.air - b.air || a.v - b.v || a.id - b.id);
+  for (const actor of actors) drawActor(actor);
   for (let [, , x, y, dx = 0, dy = 0] of state.shots || []) {
     let p = point(x / 512, y / 512),
       q = point((x - dx) / 512, (y - dy) / 512);
