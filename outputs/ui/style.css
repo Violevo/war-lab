@@ -6,8 +6,6 @@
 }
 :root {
   --display: "Lilita One", "Arial Black", sans-serif;
-}
-:root {
   --ink: #28190f;
   --line: #362014;
   --wood: #71391c;
@@ -602,13 +600,43 @@ nav svg {
 
 /* Battle planning */
 aside {
-  width: clamp(316px, 25vw, 410px);
-  background: #deceb2;
+  --pad: 14px;
+  width: clamp(326px, 25vw, 410px);
+  padding: var(--pad);
+  gap: 11px;
+  overflow: auto;
+  background: linear-gradient(105deg, #fff3da50, transparent 50%), #deceb2;
   border-left: 4px solid #301b12;
   box-shadow: inset 0 0 0 3px #fff2d1;
-  padding: 15px;
-  gap: 12px;
-  overflow: auto;
+}
+.banner {
+  padding: 9px var(--pad) 11px;
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+  color: white;
+  background: linear-gradient(110deg, #b6271b, #d4482c 45%, #ac2619);
+  border-bottom: 3px solid #592012;
+  box-shadow:
+    inset 0 3px #ff8e577d,
+    inset 0 -4px #841c11,
+    0 2px 0 #fff5d9;
+}
+.banner h2 {
+  font-size: 24px;
+  -webkit-text-stroke-width: 3px;
+}
+.banner svg {
+  width: 33px;
+  height: 33px;
+}
+.chip {
+  padding: 4px 7px;
+  background: #5b140ca6;
+  border-radius: 6px;
+  color: #ffe5be;
+  font-size: 11px;
+  box-shadow:
+    inset 0 2px #53120694,
+    0 1px #ff9d735c;
 }
 .tabs,
 #action {
@@ -617,65 +645,198 @@ aside {
 }
 .tabs button {
   flex: 1;
-  padding-inline: 3px;
+  padding-inline: 2px;
+}
+.red {
+  --light: #ffac91;
+  --top: #ff6648;
+  --bottom: #ed3319;
+  --shade: #991e0d;
 }
 #action button {
   flex: 1 0 auto;
+  min-width: 48px;
   white-space: nowrap;
-  padding-inline: 9px;
+  padding-inline: 7px;
 }
 #action .primary {
-  flex: 4 0 auto;
+  flex: 5 0 auto;
+  font-size: 21px;
+  min-height: 53px;
+  -webkit-text-stroke-width: 3px;
 }
-.tag {
-  font: 16px var(--display);
+#action .reset {
+  font:
+    900 23px/1 Arial,
+    sans-serif;
+  padding-block: 4px 8px;
 }
-.chip {
-  font-size: 12px;
-  color: var(--muted);
+#hint {
+  text-align: center;
+  padding-inline: 4px;
 }
 .card {
   background: var(--paper);
-  border: 2px solid #ac916c;
+  border: 2px solid #ab9069;
   border-radius: 11px;
+  box-shadow:
+    inset 0 2px 0 #fffcf4,
+    0 2px 0 #fff2d1;
   padding: 12px;
   overflow-wrap: anywhere;
 }
+#result {
+  padding: 9px 11px;
+}
 #result button {
   flex: none;
-  font-size: 14px;
-  padding: 5px 8px 8px;
+  font-size: 15px;
+  padding: 5px 10px 8px;
 }
-#steps {
+#result p {
+  margin: 6px 0 2px;
+}
+#result small {
+  font-size: 12px;
+}
+.savedScore {
+  color: #644420;
+}
+.savedScore b {
+  color: #331a0d;
+}
+.orderHeading {
+  margin: 2px 1px -6px;
+}
+.tag {
+  font: 16px var(--display);
+  color: #59391e;
+  text-shadow: 0 1px #fff4db;
+}
+#count {
+  font: 14px var(--display);
+  color: #704e32;
+}
+#steps,
+#lvList {
   flex: 1;
   position: relative;
   overflow: auto;
-  min-height: 94px;
+  min-height: 105px;
+  background: #b9a486;
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow:
+    inset 0 2px 4px #4d27196b,
+    0 2px #fff4df;
+  overscroll-behavior: contain;
 }
 .step {
-  padding: 6px;
-  border-bottom: 1px solid #aa8968;
+  background: #ecdfc8;
+  border-radius: 7px;
+  padding: 5px 8px;
+  gap: 8px;
+  box-shadow:
+    inset 0 1px 0 #fff6e3,
+    0 2px 0 #866a4a;
+  font: 16px/1.15 var(--display);
+  margin-bottom: 4px;
+}
+.step small {
+  font:
+    600 12px/1.25 "Segoe UI",
+    sans-serif;
 }
 .step b {
-  font-size: 15px;
+  font-size: 16px;
+  color: #583618;
 }
 .step img {
-  width: 37px;
-  height: 37px;
+  width: 39px;
+  height: 39px;
   object-fit: contain;
+  filter: drop-shadow(0 2px 1px #35140349);
 }
-.active {
-  background: #ffdc67;
-  border-radius: 8px;
+.orderNo {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  background: #876548;
+  box-shadow:
+    inset 0 2px #664631,
+    0 1px #fff9e8;
+  font-size: 15px;
+  color: white;
+  border-radius: 50%;
+  text-shadow: 0 1px #331c0a;
+}
+.step.active {
+  background: linear-gradient(#ffed95, #ffc34e);
+  box-shadow:
+    inset 0 0 0 2px #fff5a8,
+    0 2px #b77023;
+}
+.active .orderNo {
+  background: #ffcc4b;
+  color: #221309;
+  box-shadow: 0 0 0 2px #301b11;
+  text-shadow: none;
+}
+.emptyLog {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  height: 100%;
+  gap: 12px;
+  color: #513318;
+  text-align: center;
+}
+.emptyLog svg {
+  width: 62px;
+  height: 62px;
+  rotate: -10deg;
 }
 #lvList {
   min-height: 150px;
 }
+@media (max-width: 1110px), (max-height: 710px) {
+  aside {
+    --pad: 10px;
+    gap: 8px;
+  }
+  .banner {
+    padding-block: 6px 8px;
+    gap: 5px;
+  }
+  .banner h2 {
+    font-size: 21px;
+  }
+  .tabs button {
+    padding-block: 6px 9px;
+  }
+  #action .primary {
+    font-size: 18px;
+    min-height: 45px;
+  }
+  .step {
+    gap: 6px;
+    font-size: 15px;
+  }
+  .step img {
+    width: 33px;
+    height: 33px;
+  }
+  #result {
+    padding: 6px 8px;
+  }
+}
 @media (max-width: 1060px) {
   aside {
-    width: 285px;
-    padding: 12px;
-    gap: 9px;
+    width: 290px;
+  }
+  #action button {
+    min-width: 42px;
   }
 }
 @media (max-width: 760px) {
@@ -686,10 +847,21 @@ aside {
   }
   #steps,
   #lvList {
-    flex: auto !important;
+    flex: auto;
     max-height: 250px;
+    overscroll-behavior: auto;
+  }
+  .banner,
+  #modes,
+  #action,
+  #hint {
+    order: -1;
+  }
+  .emptyLog {
+    padding: 15px;
   }
 }
+
 dialog {
   color: var(--ink);
   background: #ebdec6;

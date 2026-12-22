@@ -219,8 +219,8 @@ function actions() {
     : finished
       ? '<button onclick="reset(mode)">Retry</button><button class=primary onclick="review()">Review</button>'
       : mode == 2
-        ? '<button onclick="reset(2)">Restart</button><button class=primary onclick="end()">End attack</button>'
-        : '<button onclick="reset(mode)" title="Reset">↻</button><button class=primary onclick="toggle()">' +
+        ? '<button onclick="reset(2)">Restart</button><button class="primary red" onclick="end()">End attack</button>'
+        : '<button class="blue reset" onclick="reset(mode)" aria-label="Reset" title="Reset">↻</button><button class=primary onclick="toggle()">' +
           (playing
             ? "Ⅱ Pause"
             : live
@@ -228,36 +228,42 @@ function actions() {
               : mode
                 ? "Start guided"
                 : "▶ Watch attack") +
-          '</button><button onclick="speed=speed==1?2:speed==2?4:speed==4?0.5:1;actions()">' +
+          '</button><button class="blue" title="Playback speed" onclick="speed=speed==1?2:speed==2?4:speed==4?0.5:1;actions()">' +
           speed +
           "×</button>";
 }
 function steps() {
   let rows = mode == 2 ? log.slice().reverse() : groups;
   $("label").textContent = mode == 2 ? "DEPLOYMENT LOG" : "DEPLOYMENT ORDER";
-  $("count").textContent = rows.length + (mode == 2 ? " drops" : " steps");
+  $("count").textContent =
+    rows.length +
+    (mode == 2 ? " drop" : " step") +
+    (rows.length === 1 ? "" : "s");
   $("steps").innerHTML =
     rows
       .map(
         (a, j) =>
           '<div class="row step ' +
           (mode != 2 && pos == j ? "active" : "") +
-          '"><b>' +
-          clock(tick(a) * 0.016) +
-          '</b><img src="/art/i' +
+          '">' +
+          (mode === 2
+            ? ""
+            : '<span class="orderNo">' + (j < pos ? "✓" : j + 1) + "</span>") +
+          '<img alt="" src="/art/i' +
           unit(a).id +
           '.webp"><div class=sp>' +
           (a.list?.length > 1 ? a.list.length + " × " : "") +
           esc(label(a)) +
           "<br><small>" +
           where(a) +
-          "</small></div><small>" +
-          (mode == 2 ? "" : j < pos ? "✓" : j + 1) +
-          "</small></div>",
+          "</small></div><b>" +
+          clock(tick(a) * 0.016) +
+          "</b></div>",
       )
-      .join("") || "<p>Deploy your first unit to start.</p>";
+      .join("") ||
+    '<div class="emptyLog"><svg aria-hidden="true"><use href="#map"/></svg>Deploy your first unit to start.</div>';
   let cur = $("steps").querySelector(".active");
-  if (cur) $("steps").scrollTop = cur.offsetTop - 10;
+  if (cur || mode === 2) $("steps").scrollTop = cur ? cur.offsetTop - 4 : 0;
 }
 function reset(m, custom = null, endTick = 11250) {
   if (busy || (!custom && !results.length && m != 2)) return;
@@ -300,7 +306,9 @@ function reset(m, custom = null, endTick = 11250) {
       (n, i) =>
         "<button " +
         (!results.length && i < 2 ? "disabled " : "") +
-        'class="' +
+        'aria-pressed="' +
+        (i === m) +
+        '" class="' +
         (i == m ? "on" : "") +
         '" onclick="reset(' +
         i +
@@ -313,23 +321,23 @@ function reset(m, custom = null, endTick = 11250) {
   $("result").innerHTML = recorded
     ? "<b>Recorded attempt</b><p>Replaying your inputs</p>"
     : r
-      ? "<div class=row><b>" +
+      ? "<div class=row><b class=sp>" +
         esc(r.name) +
-        '</b><div class=sp></div><button onclick="compare()">Plans</button></div>' +
+        '</b><button class=blue onclick="compare()">Plans</button></div>' +
         (m == 2
           ? "<small>Solo · No guidance</small>"
-          : "<p>" +
+          : '<p class="savedScore">' +
             stars(r.stars) +
-            " " +
+            " <b>" +
             r.pct +
-            "% · Saved run</p><small>" +
+            "%</b> · Saved run</p><small>" +
             where(plan[0]) +
             " entry · Seed " +
             session.seed +
             " · " +
             (cfg.hidden ? "Estimated traps" : "Layout only") +
             "</small>")
-      : '<b>Free practice</b><p>Play Solo or open a saved plan with its base and army.</p><button onclick="compare()">Saved plans ↗</button>';
+      : '<div class=row><b class=sp>Free practice</b><button class=blue onclick="compare()">Saved plans</button></div><p>Play Solo or open a saved plan with its base and army.</p>';
   $("hint").textContent = [
     "Watch native playback. Select Guided to rehearse the same sequence.",
     "Follow each marker. Hold for a wave. Tap a glowing hero card to use its ability.",
