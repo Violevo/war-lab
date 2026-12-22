@@ -8,6 +8,7 @@ function viewer() {
   const context = {
     drawImage: (image, ...args) => images.push([image.key, ...args]),
     setTransform() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
     fillRect() {},
     translate() {},
     scale() {},
@@ -134,6 +135,21 @@ test("outer scenery fills wide and tall windows without moving the field center"
     assert.ok(Math.abs(width / sw - 0.5 / 0.68) < 1e-6);
     assert.ok(Math.abs(height / sh - 0.5 / 0.68) < 1e-6);
     assert.ok(images[0][5] <= -w / 2 && images[0][6] <= -h / 2);
+  }
+});
+
+test("village scenery and the overlapping tray preserve deployment coordinates", () => {
+  const { run, elements, images } = viewer();
+  elements.field.parentElement.clientHeight = 1090;
+  elements.field.clientHeight = 1200;
+  run('villageTerrain = { key: "village", width: 2461, height: 1739 }');
+  for (const theme of ["map", "village"]) {
+    images.length = 0;
+    run(`villageVisible = ${theme === "village"}; draw(0)`);
+    assert.equal(images[0][0], theme);
+    assert.deepEqual(Array.from(run("[cx, cy, scale]")), [725, 545, 1]);
+    const tile = run("world({ clientX: 725 - 47 * 14, clientY: 545 })");
+    assert.deepEqual([tile.x, tile.y], [1.5, 48.5]);
   }
 });
 

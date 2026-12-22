@@ -109,6 +109,18 @@ def check_controls(page):
         if overflow or not field or min(field["width"], field["height"]) < 250:
             raise RuntimeError((width, height, overflow, field))
 
+    field_width = page.locator("#field").bounding_box()["width"]
+    page.get_by_role("button", name="Hide attack plan").click()
+    page.locator("#planner").wait_for(state="hidden")
+    if page.locator("#field").bounding_box()["width"] <= field_width:
+        raise RuntimeError("Hiding the plan did not expand the battlefield")
+    page.locator("#reopen").click()
+    page.locator("#planner").wait_for()
+    scenery = page.locator("#scenery")
+    if scenery.is_visible():
+        for state in ("false", "true"):
+            scenery.click()
+            page.locator(f'#scenery[aria-pressed="{state}"]').wait_for()
     grid = page.get_by_role("button", name="Grid", exact=True)
     grid.click()
     page.get_by_role("button", name="View base").click()
@@ -118,6 +130,14 @@ def check_controls(page):
     grid.click()
     page.get_by_role("button", name="Army", exact=True).click()
     page.locator("#details .squad img").first.wait_for()
+    page.locator(".heroCard .equipment").first.focus()
+    if page.locator(".equipment:focus .itemName").bounding_box()["width"] <= 1:
+        raise RuntimeError("Equipment name unavailable on focus")
+    page.get_by_text("Clan Castle spells", exact=True).click()
+    count = page.locator(".reinforcement").count()
+    page.locator("#extra").click()
+    if page.locator(".reinforcement").count() != count + 1:
+        raise RuntimeError("Reinforcements did not reflect the added spell")
     page.get_by_role("button", name="Close", exact=True).click()
     page.get_by_role("button", name="Levels", exact=True).click()
     page.get_by_role("button", name="All of type").click()
