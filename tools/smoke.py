@@ -142,7 +142,8 @@ def browser_check():
         page.get_by_role("button", name="Solo", exact=True).click()
         page.locator("#deck button.hero").filter(has_text="Queen").first.click()
         field = page.locator("#field")
-        box = field.bounding_box()
+        # The translucent card tray overlaps the bottom of the canvas.
+        box = page.locator("section").bounding_box()
         scale = min(box["width"] / 1450, box["height"] / 1090)
         field.click(
             position={"x": box["width"] / 2 - 47 * 14 * scale, "y": box["height"] / 2}

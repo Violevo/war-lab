@@ -689,6 +689,12 @@ function drawProjectiles(blend) {
 }
 
 let lastScore;
+// The canvas continues under the translucent cards, but the camera and
+// input coordinates are centered in the unobstructed part of the field.
+const fieldHeight = () =>
+  scout.open
+    ? field.clientHeight
+    : field.parentElement.clientHeight || field.clientHeight;
 function draw(now) {
   let w = field.clientWidth,
     h = field.clientHeight,
@@ -705,16 +711,19 @@ function draw(now) {
   if ($("inspect").hidden !== hideViewer) $("inspect").hidden = hideViewer;
   // Fit all 44 buildable tiles plus roof clearance in the dedicated viewer.
   // Practice still needs the full 50-tile deployment area.
+  const viewHeight = fieldHeight();
   scale =
-    (scout.open ? Math.min(w / 1310, h / 1010) : Math.min(w / 1450, h / 1090)) *
-    z;
+    (scout.open
+      ? Math.min(w / 1310, h / 1010)
+      : Math.min(w / 1450, viewHeight / 1090)) * z;
   cx = w / 2 + ox;
-  cy = h / 2 + oy;
+  cy = viewHeight / 2 + oy;
   C.translate(cx, cy);
   C.scale(scale, scale);
   const terrain =
     villageVisible && villageTerrain ? villageTerrain : img("terrain");
-  if (terrain.width || terrain.naturalWidth) drawBaseTerrain(terrain, w, h);
+  if (terrain.width || terrain.naturalWidth)
+    drawBaseTerrain(terrain, w, 2 * h - viewHeight);
   if (grid) {
     const edge = scout.open ? 3 : 0;
     for (let j = edge; j <= 50 - edge; j++) {
@@ -952,7 +961,7 @@ field.onwheel = (e) => {
   zoom(
     Math.exp(-e.deltaY * 0.001),
     e.clientX - r.left - r.width / 2,
-    e.clientY - r.top - r.height / 2,
+    e.clientY - r.top - fieldHeight() / 2,
   );
 };
 setInterval(() => {
@@ -975,3 +984,7 @@ window.onkeydown = (e) => {
   if (+e.key > 0) choose(+e.key - 1);
 };
 new ResizeObserver(() => (drawNeeded = true)).observe(field);
+new ResizeObserver(([entry]) => {
+  field.style.setProperty("--tray", entry.target.offsetHeight + "px");
+  drawNeeded = true;
+}).observe($("deck"));

@@ -132,46 +132,30 @@ function modalBox(title, body, wide = false) {
 }
 function showDeck() {
   $("deck").innerHTML = cards
-    .map(
-      (a, j) =>
-        '<button class="' +
-        a.kind +
-        (selected == j ? " on" : "") +
-        (power(a) ? " power" : "") +
-        '" aria-pressed="' +
-        (selected === j) +
-        '" aria-label="' +
-        esc(label(a)) +
-        (power(a) ? " · Activate" : " × " + a.count) +
-        '" title="' +
-        esc(label(a)) +
-        " · Level " +
-        a.level +
-        '" ' +
-        (!a.count ? "disabled" : "") +
-        ' onclick="choose(' +
-        j +
-        ')"><img src="/art/i' +
-        unit(a).id +
-        '.webp" alt="" onerror="this.style.visibility=\'hidden\'"><b>' +
-        (power(a) ? "⚡" : "x" + a.count) +
-        "</b><i>" +
-        a.level +
-        "</i><span>" +
-        (power(a)
-          ? "Activate"
-          : esc(
-              unit(a)
-                .name.replace("Grand ", "")
-                .replace("Archer Queen", "Queen")
-                .replace("Royal Champion", "Champ")
-                .replace("Dragon Duke", "Duke")
-                .replace("Dragon Rider", "Rider")
-                .replace("Baby Dragon", "Baby D.")
-                .replace("Battle Blimp", "Blimp"),
-            )) +
-        "</span></button>",
-    )
+    .map((a, j) => {
+      const active = selected === j;
+      const name = esc(label(a));
+      const shortName = unit(a)
+        .name.replace("Grand ", "")
+        .replace("Archer Queen", "Queen")
+        .replace("Royal Champion", "Champ")
+        .replace("Dragon Duke", "Duke")
+        .replace("Dragon Rider", "Rider")
+        .replace("Baby Dragon", "Baby D.")
+        .replace("Battle Blimp", "Blimp");
+      const amount = power(a)
+        ? "⚡"
+        : a.kind === "hero" && a.count
+          ? ""
+          : "x" + a.count;
+      return `<button class="${a.kind}${active ? " on" : ""}${power(a) ? " power" : ""}"
+      aria-pressed="${active}" aria-label="${name} · Level ${a.level} ${power(a) ? "Activate" : "× " + a.count}"
+      title="${name} · Level ${a.level}" ${a.count ? "" : "disabled"} onclick="choose(${j})">
+      <img src="/art/i${unit(a).id}.webp" alt="" onerror="this.hidden=true;this.parentNode.classList.add('missing')">
+      <b>${amount}</b><i>${a.level}</i>${j < 9 ? `<kbd>${j + 1}</kbd>` : ""}
+      <span>${power(a) ? "Activate" : esc(shortName)}</span>
+    </button>`;
+    })
     .join("");
 }
 function choose(j) {
