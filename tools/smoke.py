@@ -2,8 +2,8 @@
 
 import json
 import runpy
-import sys
 import subprocess
+import sys
 import tempfile
 import urllib.request
 from itertools import groupby
@@ -28,10 +28,21 @@ def post(op, **payload):
 
 def exercise():
     setup = agent.call("setup", items=True)
+    layout = (ROOT / "outputs/editor.template.html").read_text(encoding="utf8")
+    imported = agent.call("setup", config={"layout": layout})
+    stored = agent.call("get", kind="setup", id=imported["setup"])
+    if agent.call("setup", config=stored)["setup"] != imported["setup"]:
+        raise RuntimeError("Editor geometry failed round trip")
     orders = agent.load(ROOT / "outputs/recommended.json")
     bad = dict(orders[0], x=-1)
-    run, invalid = agent.call("batch", setup=setup["setup"], plans=[orders, [bad]])
-    if "error" not in invalid or "run" not in run:
+    run, invalid = agent.call(
+        "batch", setup=setup["setup"], plans=[orders, [dict(orders[0], second=1), bad]]
+    )
+    if (
+        invalid.get("inputOrders") != [1]
+        or invalid.get("sortedOrders") != [0]
+        or "run" not in run
+    ):
         raise RuntimeError((run, invalid))
     cli = [sys.executable, ROOT / "outputs/agent.py"]
     info = json.loads(subprocess.check_output([*cli, "info"]))
@@ -42,19 +53,27 @@ def exercise():
     plan = agent.call("publish", run=run["run"], name="Temporary rehearsal")
     cfg = agent.call("get", kind="setup", id=setup["setup"])
     session = post("prepare", **cfg)
+    if session["fingerprint"] != record["key"] or session["game"] != info["game"]:
+        raise RuntimeError("Practice and run have different provenance")
     saved = next(v for v in session["plans"] if v["id"] == plan["id"])
     wall = next(v for v in session["items"] if v["key"] == "Wall")
     tile = f"{wall['x']},{wall['y']}"
     levels = json.loads((ROOT / "work/sprites/levels.json").read_text())
     other = next(int(n) for n in levels["Wall"] if int(n) != wall["level"])
-    for changes in ({tile: other}, {
-        f"{v['x']},{v['y']}": other for v in session["items"] if v["key"] == "Wall"
-    }):
+    for changes in (
+        {tile: other},
+        {f"{v['x']},{v['y']}": other for v in session["items"] if v["key"] == "Wall"},
+    ):
         changed = post("prepare", **dict(cfg, levels={**cfg["levels"], **changes}))
         if changed["plans"]:
             raise RuntimeError("Stale plan after level change")
     session = post("prepare", **cfg)
     sid = session["id"]
+    post("start", id=sid)
+    single = post("step", id=sid, target=1, actions=[orders[0]])
+    if len(single["ok"]) != 1 or single["ok"][0] is False:
+        raise RuntimeError("Single practice input rejected")
+    post("close", id=sid)
     state = post("start", id=sid)
     accepted = 0
     for tick, group in groupby(saved["plan"], key=lambda a: a["tick"]):
@@ -70,7 +89,51 @@ def exercise():
     post("close", id=sid)
     if accepted != run["accepted"] or any(state[k] != run[k] for k in ("stars", "pct")):
         raise RuntimeError("Playback differs from batch")
-    print("Batch and interactive replay matched", accepted, state["stars"], state["pct"])
+    print(
+        "Batch and interactive replay matched", accepted, state["stars"], state["pct"]
+    )
+
+
+def browser_check():
+    """Optional development test in a fresh, disposable browser context."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", headless=True)
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.set_default_timeout(15000)
+        page.goto(launch.URL)
+        page.get_by_text("Temporary rehearsal", exact=True).first.wait_for()
+        page.get_by_role("button", name="Solo", exact=True).click()
+        page.locator("#deck button.hero").filter(has_text="Queen").first.click()
+        field = page.locator("#field")
+        box = field.bounding_box()
+        scale = min(box["width"] / 1450, box["height"] / 1090)
+        field.click(
+            position={"x": box["width"] / 2 - 47 * 14 * scale, "y": box["height"] / 2}
+        )
+        page.locator("#steps .step").first.wait_for()
+        page.get_by_text("End attack", exact=True).click()
+        page.get_by_text("Compare deployment logs").click()
+        page.locator("td:nth-child(3)").filter(has_text="Queen").first.wait_for()
+        page.locator("#modal button").first.click()
+        page.get_by_text("History", exact=True).click()
+        with page.expect_download() as download:
+            page.get_by_text("Export setup and attempts").click()
+        data = json.loads(download.value.path().read_bytes())
+        if (
+            not data["attempts"][0]["log"]
+            or data["fingerprint"] != data["attempts"][0]["fingerprint"]
+        ):
+            raise RuntimeError("Missing practice evidence")
+        page.get_by_text("Replay", exact=True).first.click()
+        page.get_by_text("Compare deployment logs").wait_for()
+        if errors:
+            raise RuntimeError(errors)
+        browser.close()
+        print("Browser deployment, review, export and replay passed")
 
 
 if __name__ == "__main__":
@@ -78,5 +141,10 @@ if __name__ == "__main__":
         records.DB = Path(sys.argv[2]) / "practice.sqlite"
         runpy.run_path(str(ROOT / "work/lab.py"), run_name="__main__")
     else:
-        with tempfile.TemporaryDirectory() as folder, launch.running(__file__, "--server", folder):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            launch.running(__file__, "--server", folder),
+        ):
             exercise()
+            if "--browser" in sys.argv:
+                browser_check()
