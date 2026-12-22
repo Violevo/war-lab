@@ -200,10 +200,13 @@ class World:
         doc = copy.deepcopy(self.doc)
         inv = LiveOrders(self.comp, self.lib, castle=True)
         cmds = []
-        for a in plan:
+        for i, a in enumerate(plan):
             tick = a["tick"]
             for _ in range(a.get("count", 1)):
-                c, _ = inv.compile(a, tick)
+                try:
+                    c, _ = inv.compile(a, tick)
+                except ValueError as exc:
+                    raise toolkit.OrderError("compile", [i], str(exc)) from exc
                 cmds.append(c)
                 inv.consume(a["kind"], a["source_id"])
         doc["cmd"] = cmds
@@ -374,9 +377,11 @@ class PracticeViewer(serve.Viewer):
                 if op == "prepare":
                     candidate = World()
                     out = candidate.prepare(self, p)
+                    out["fingerprint"] = toolkit.practice(candidate)
+                    out["plans"] = toolkit.library(out["fingerprint"])
+                    out["game"] = toolkit.GAME["version"]
                     world.close()
                     world = candidate
-                    out["plans"] = toolkit.library(toolkit.practice(world))
                 else:
                     check(
                         p.get("id") == world.id,

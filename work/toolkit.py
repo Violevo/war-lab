@@ -14,34 +14,52 @@ MAX_BATTLES = 256
 MAX_CHECKPOINTS = 32
 
 
-def normalize(plan):
+class OrderError(ValueError):
+    def __init__(self, stage, indices, message):
+        self.stage = stage
+        self.indices = indices
+        super().__init__(message)
+
+
+def normalize_order(a):
+    require(
+        isinstance(a, dict)
+        and set(a) <= set("kind source_id second tick x y count".split()),
+        "Invalid order fields",
+    )
+    s = a.get("second", 0)
+    require(type(s) in (int, float) and 0 <= s < 180, "Invalid second")
+    t = a.get("tick", math.ceil(s * 1000 / 16 - 1e-9))
+    require(
+        type(t) == int
+        and 0 <= t < 11250
+        and ("second" not in a or math.ceil(s * 1000 / 16 - 1e-9) == t),
+        "Invalid or conflicting time",
+    )
+    require("tick" in a or "second" in a, "Missing order time")
+    n = a.get("count", 1)
+    require(type(n) == int and 1 <= n <= 100, "Invalid count")
+    require("kind" in a and "source_id" in a, "Missing kind or source_id")
+    if a["kind"] in ("hero_ability", "siege_release"):
+        a = {"x": 0, "y": 0, **a}
+    return dict(a, count=n, tick=t, second=t * 16 / 1000)
+
+
+def indexed_orders(plan):
     require(isinstance(plan, list) and 0 < len(plan) <= 1000, "Provide 1–1000 orders")
     out = []
-    for i, a in enumerate(plan):
-        require(
-            isinstance(a, dict)
-            and set(a) <= set("kind source_id second tick x y count".split()),
-            f"Invalid order fields at {i}",
-        )
-        s = a.get("second", 0)
-        require(type(s) in (int, float) and 0 <= s < 180, "Invalid second")
-        t = a.get("tick", math.ceil(s * 1000 / 16 - 1e-9))
-        require(
-            type(t) == int
-            and 0 <= t < 11250
-            and ("second" not in a or math.ceil(s * 1000 / 16 - 1e-9) == t),
-            "Invalid or conflicting time",
-        )
-        require("tick" in a or "second" in a, "Missing order time")
-        n = a.get("count", 1)
-        require(type(n) == int and 1 <= n <= 100, "Invalid count")
-        require("kind" in a and "source_id" in a, "Missing kind or source_id")
-        if a["kind"] in ("hero_ability", "siege_release"):
-            a = {"x": 0, "y": 0, **a}
-        out.append(dict(a, count=n, tick=t, second=t * 16 / 1000))
-    out.sort(key=lambda a: a["tick"])
-    require(sum(x["count"] for x in out) <= 1000, "Too many commands")
+    for i, action in enumerate(plan):
+        try:
+            out.append((i, normalize_order(action)))
+        except ValueError as exc:
+            raise OrderError("input", [i], str(exc)) from exc
+    out.sort(key=lambda pair: pair[1]["tick"])
+    require(sum(a["count"] for _, a in out) <= 1000, "Too many commands")
     return out
+
+
+def normalize(plan):
+    return [order for _, order in indexed_orders(plan)]
 
 
 def configure(p):
@@ -62,6 +80,7 @@ def configure(p):
     if "levels" not in cfg and not cfg.get("layout"):
         cfg["levels"] = json.loads((ROOT / "reference-levels.json").read_text())
     if cfg.get("layout"):
+        cfg.setdefault("levels", {})
         a = cfg["layout"]
         if isinstance(a, str):
             m = re.search(r'<script type="application/json" id="seed">([^<]+)', a, re.I)
@@ -220,12 +239,16 @@ def handle(h, p, World):
         )
     require(op == "batch", "Unknown agent operation")
     plans = p["plans"]
-    require(isinstance(plans, list) and 1 <= len(plans) <= MAX_BATTLES, "Use 1–256 plans")
+    require(
+        isinstance(plans, list) and 1 <= len(plans) <= MAX_BATTLES, "Use 1–256 plans"
+    )
     base = fetch("setup", p["setup"])
     base.setdefault("levels", {})
     seeds = p.get("seeds", [base["seed"]])
     require(
-        isinstance(seeds, list) and 1 <= len(seeds) and len(seeds) * len(plans) <= MAX_BATTLES,
+        isinstance(seeds, list)
+        and 1 <= len(seeds)
+        and len(seeds) * len(plans) <= MAX_BATTLES,
         "Use 1–256 battles",
     )
     points = p.get("ticks", [3750, 5625, 7500, 9375])
@@ -248,18 +271,26 @@ def handle(h, p, World):
             for i, plan in enumerate(plans):
                 row = dict(index=i, seed=seed, setup=sid)
                 try:
-                    orders = normalize(plan)
+                    indexed = indexed_orders(plan)
+                    orders = [order for _, order in indexed]
                     data = dict(
-                        setup=sid, key=key, plan=orders,
-                        game=GAME["version"], build=GAME["build"], enginePin=GAME["engine"],
+                        setup=sid,
+                        key=key,
+                        plan=orders,
+                        game=GAME["version"],
+                        build=GAME["build"],
+                        enginePin=GAME["engine"],
                         **simulate(w, orders, points),
                     )
-                    require(
-                        not data["rejected"],
-                        "Native rejection at sorted order indices "
-                        + str(data["rejected"]),
-                    )
+                    if data["rejected"]:
+                        raise OrderError("native", data["rejected"], "Native rejection")
                     row.update(summary(save("run", data), data))
+                except OrderError as exc:
+                    indices = exc.indices
+                    if exc.stage != "input":
+                        row["sortedOrders"] = indices
+                        indices = [indexed[j][0] for j in indices]
+                    row.update(error=str(exc), stage=exc.stage, inputOrders=indices)
                 except Exception as e:
                     row["error"] = str(e) or type(e).__name__
                 result.append(row)

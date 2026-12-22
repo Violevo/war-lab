@@ -52,7 +52,8 @@ class Setups(unittest.TestCase):
         template = (ROOT / "outputs/editor.template.html").read_text(encoding="utf8")
         self.assertNotIn("data:image/png;base64,", template)
         setup = toolkit.configure({"layout": template})
-        self.assertNotIn("levels", setup)
+        self.assertEqual(setup["levels"], {})
+        self.assertEqual(toolkit.configure(setup), setup)
         walls, buildings, *_ = json.loads(setup["layout"])
         self.assertEqual((len(walls), len(buildings)), (318, 98))
 
@@ -86,3 +87,14 @@ class Setups(unittest.TestCase):
             with self.assertRaises(ValueError):
                 toolkit.handle(None, dict(op="publish", run=key, name="invalid"), None)
             self.assertEqual(records.listing("plan"), [])
+
+    def test_order_errors_keep_the_original_position(self):
+        a = Orders.order
+        with self.assertRaises(toolkit.OrderError) as caught:
+            toolkit.indexed_orders([a, dict(a, count=0)])
+        self.assertEqual(caught.exception.indices, [1])
+        indexed = toolkit.indexed_orders([a, dict(a, second=0), a])
+        self.assertEqual([i for i, _ in indexed], [1, 0, 2])
+        self.assertEqual(
+            [v for _, v in indexed], toolkit.normalize([a, dict(a, second=0), a])
+        )
