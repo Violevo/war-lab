@@ -27,6 +27,21 @@ flowchart LR
 
 The editor uses a 44 × 44 grid. Simulation tiles add a three-tile border on each side. Deployment coordinates are zero-based integers. The canvas projects tile centers onto an isometric diamond. One engine tick is 16 ms. Commands at the same tick retain input order. The practice clock caps elapsed catch-up to avoid large jumps after browser stalls.
 
+## Troop playback
+
+`work/motion.py` combines level assignments, animation tables and local
+directional clips. It preserves each frame's origin, scale, rate and embedded
+shadow. Troops use the building projection of two source pixels per canvas
+unit. `work/pose.py` makes procedural walk, idle and attack poses for the
+supported hero and pet models. Their body sizes and flight heights are estimates.
+
+The renderer tracks movement, team, target and flight by actor ID. It uses
+distance for ground strides and interpolated ticks for flight and attacks.
+Stationary target locks and catalogue attack periods estimate gestures.
+A new projectile can align the release frame when its type and origin point
+to one shooter. Breath, beams, projectile heights and timing are visual
+approximations. Only the worker supplies damage and results.
+
 ## Change checks
 
 1. Run the portable tests and syntax checks in the README.

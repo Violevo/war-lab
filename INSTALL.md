@@ -108,6 +108,22 @@ refresh War Lab between attempts. This rebuilds only the viewer stills and
 `work/sprites/base_view.json`. Keep these files private. If the manifest is
 absent, the viewer falls back to the older building artwork.
 
+### Updating troop artwork
+
+Fresh builds include the motion sheets. On an existing installation with the
+matching private package, decoded tables and legacy sprites, run these commands
+from the repository root between attempts.
+
+~~~powershell
+.\work\python\python.exe -X utf8 work/pose.py
+.\work\python\python.exe -X utf8 work/motion.py
+.\Install.cmd -Mode Doctor
+~~~
+
+Refresh the practice tab after the build. Keep the sheets and `motion.json`
+under `work/sprites` private. The viewer can still use the original strips
+when the animation manifest is missing.
+
 ### Practice snapshots
 
 The first server start each day copies an existing database to outputs/backups before migration. Snapshots are private and retained until you remove them. Keep a separate copy off the machine. With War Lab stopped, use the following commands, substituting the snapshot filename.
