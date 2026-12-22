@@ -25,6 +25,7 @@ def main():
         "more",
         "icons",
         "pose",
+        "motion",
     ):
         subprocess.run(
             [sys.executable, "-X", "utf8", f"work/{stage}.py"], cwd=ROOT, check=True
@@ -34,6 +35,7 @@ def main():
         "b.json",
         "levels.json",
         "base_view.json",
+        "motion.json",
         "terrain.webp",
         "lv35_15_1.webp",
         "4000008.webp",

@@ -65,6 +65,7 @@ class ProvisionTests(unittest.TestCase):
         art.mkdir()
         for file in (
             "levels.json",
+            "motion.json",
             "b.json",
             "terrain.webp",
             "4000008.webp",

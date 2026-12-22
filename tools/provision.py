@@ -238,6 +238,7 @@ def art_ok():
         folder,
         [
             "levels.json",
+            "motion.json",
             "b.json",
             "terrain.webp",
             "4000008.webp",
