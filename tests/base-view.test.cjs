@@ -79,6 +79,44 @@ test("live walls match the preview mask and origin, ignoring unapplied levels", 
   assert.equal(run("layoutItems[0].level"), 15);
 });
 
+test("damage bars track the roof and rubble replaces the entire lit building", () => {
+  const { run, images } = viewer();
+  run(`
+    const bars = [], lights = [];
+    bar = (...args) => bars.push(args);
+    baseLight = (...args) => lights.push(args);
+    const tower = layoutItems[0];
+    Object.assign(tower, { key: "Inferno Tower", level: 8, mask: 0, n: 2, x: 25, y: 25 });
+    levelArt[tower.key] = { 8: "tower" };
+    assets.shadow = { key: "shadow", naturalWidth: 80 };
+    assets.ruins = { key: "ruins", naturalWidth: 100 };
+    baseArt.tower = {
+      image: "still", x: -60, y: -70, w: 120, h: 160,
+      ground: { image: "shadow", x: -40, y: 10, w: 80, h: 60 }
+    };
+    draw(0);
+  `);
+  const preview = images.slice();
+  assert.equal(run("bars.length"), 0);
+  assert.deepEqual(preview.slice(1), [
+    ["shadow", -20, -16, 40, 30],
+    ["preview", -30, -56, 60, 80],
+  ]);
+  images.length = 0;
+  run("live = true; tower.hp = 0.5; draw(0)");
+  assert.deepEqual(images, preview);
+  assert.deepEqual(Array.from(run("bars[0]")), [0, -61, 0.5, "#fea64b"]);
+  assert.equal(run("lights.length"), 2);
+  images.length = 0;
+  run("tower.hp = 0; draw(0)");
+  assert.deepEqual(
+    images.map(([key]) => key),
+    ["map", "ruins"],
+  );
+  assert.equal(run("lights.length"), 2);
+  assert.equal(run("bars.length"), 1);
+});
+
 test("outer scenery fills wide and tall windows without moving the field center", () => {
   const { run, images } = viewer();
   for (const [w, h] of [
