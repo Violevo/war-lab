@@ -77,7 +77,19 @@ function review() {
 function exportHistory(list) {
   const { planId, ...config } = cfg;
   const blob = new Blob(
-    [JSON.stringify({ schema: 1, config, attempts: list }, null, 2)],
+    [
+      JSON.stringify(
+        {
+          schema: 1,
+          game: session.game,
+          fingerprint: session.fingerprint,
+          config,
+          attempts: list,
+        },
+        null,
+        2,
+      ),
+    ],
     { type: "application/json" },
   );
   const link = document.createElement("a");
@@ -87,7 +99,12 @@ function exportHistory(list) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 function historyView() {
-  let list = historyList.filter((h) => h.key == key()),
+  const legacyKey = key();
+  let list = historyList.filter((h) =>
+      h.fingerprint
+        ? h.fingerprint === session.fingerprint
+        : h.key === legacyKey,
+    ),
     solo = list.filter((h) => h.mode == 2);
   modalBox(
     "Practice history",

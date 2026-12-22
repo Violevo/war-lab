@@ -341,6 +341,7 @@ async function prepare(options = cfg) {
   $("modes").innerHTML = "";
   try {
     session = await post("prepare", options);
+    $("nativeVersion").textContent = "Native · " + session.game;
     cfg = options;
     if (cfg.army && !cfg.armyName) cfg.armyName = "Loaded army";
     localStorage.warSettings = JSON.stringify(cfg);
@@ -632,6 +633,8 @@ function end() {
       rank,
       planId: results[rank]?.id,
       key: key(),
+      game: session.game,
+      fingerprint: session.fingerprint,
     });
     historyList = historyList.slice(0, 50);
     localStorage.nativeHistory = JSON.stringify(historyList);
