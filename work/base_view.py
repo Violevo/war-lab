@@ -1,4 +1,4 @@
-"""Build lossless, registered stills for the local base viewer only."""
+"""Build lossless, registered building stills for viewing and practice."""
 
 import json
 from pathlib import Path

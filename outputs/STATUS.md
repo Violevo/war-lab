@@ -52,8 +52,8 @@ returns to the previous camera and grid. From **Levels**, the viewer includes
 unapplied changes. Inspecting the base cannot deploy troops.
 
 The viewer uses the reconstructed building types and levels. Full stores,
-lighting and turret directions are illustrative. The live battle uses its
-own rendering and deployment grid.
+lighting and turret directions are illustrative. Live practice uses the same
+terrain and buildings, with a 50 × 50 grid that includes the deployment border.
 
 ## Screenshot-based level revision
 

@@ -212,6 +212,8 @@ function drawBaseBuilding(item, bounds, im, x, y) {
     baseLight(x, y - 24, 26, "#ffa3ff65");
     baseLight(x + 7, y - 36, 12, "#fff9ff91");
   }
+  if (item.hp < 1 && item.key !== "Wall")
+    bar(x, back + bounds.y / 2 - 5, item.hp, "#fea64b");
 }
 function draw(now) {
   let w = field.clientWidth,
@@ -273,7 +275,7 @@ function draw(now) {
       ? { ...i, level: draft[address(i)] ?? i.level }
       : i;
     let im = editingLevels ? buildingArt(item) : i.im;
-    const bounds = !live && baseArt[buildingKey(item)];
+    const bounds = baseArt[buildingKey(item)];
     if (bounds) {
       drawBaseBuilding(item, bounds, im, x, y);
       continue;
