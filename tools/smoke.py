@@ -146,6 +146,24 @@ def check_controls(page):
     page.get_by_role("button", name="Cancel", exact=True).click()
 
 
+def check_card_motion(page):
+    """Sample synchronously so a slow test host cannot miss a short pulse."""
+    for preference in ("no-preference", "reduce"):
+        page.emulate_media(reduced_motion=preference)
+        stable, animated = page.locator("#deck button.hero").first.evaluate(
+            """card => {
+                card.click();
+                const animations = card.getAnimations({subtree: true});
+                return [card.isConnected && card.ariaPressed === "true",
+                        animations.some(a => a.id === "interaction")];
+            }"""
+        )
+        if not stable or animated != (preference == "no-preference"):
+            raise RuntimeError(("Unexpected selection feedback", preference, stable, animated))
+        page.locator("#deck button.troop").first.click()
+    page.emulate_media(reduced_motion="no-preference")
+
+
 def browser_check():
     """Optional development test in a fresh, disposable browser context."""
     from playwright.sync_api import sync_playwright
@@ -160,6 +178,7 @@ def browser_check():
         page.get_by_text("Temporary rehearsal", exact=True).first.wait_for()
         check_controls(page)
         page.get_by_role("button", name="Solo", exact=True).click()
+        check_card_motion(page)
         keys = page.locator("#deck kbd").all_text_contents()
         if "".join(keys) != "12345ZQWERASDF":
             raise RuntimeError(("Unexpected reference army shortcuts", keys))
