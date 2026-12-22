@@ -164,7 +164,7 @@ function showDeck() {
               unit(a)
                 .name.replace("Grand ", "")
                 .replace("Archer Queen", "Queen")
-                .replace("Royal Champion", "Champion")
+                .replace("Royal Champion", "Champ")
                 .replace("Dragon Duke", "Duke")
                 .replace("Dragon Rider", "Rider")
                 .replace("Baby Dragon", "Baby D.")

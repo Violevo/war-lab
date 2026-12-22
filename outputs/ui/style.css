@@ -146,6 +146,7 @@ button:disabled {
   --shade: #ba540c;
 }
 .green,
+#range[aria-pressed="true"],
 .tabs .on {
   --light: #e2ff84;
   --top: #b2ec34;
@@ -287,14 +288,6 @@ section {
   .help {
     height: 34px;
     font-size: 21px;
-  }
-  main {
-    flex-direction: column;
-    overflow: auto;
-  }
-  article {
-    flex: none;
-    height: clamp(415px, 70dvh, 850px);
   }
 }
 
@@ -575,7 +568,7 @@ nav svg {
     height: 46px;
   }
 }
-@container (max-width:710px) {
+@container (max-width:630px) {
   #deck {
     padding-block: 10px 7px;
     row-gap: 7px;
@@ -586,6 +579,7 @@ nav svg {
   }
   #deck img {
     height: clamp(40px, 9cqw, 50px);
+    object-fit: contain;
   }
   #deck span {
     padding-block: 2px 4px;
@@ -839,9 +833,18 @@ aside {
     min-width: 42px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+  main {
+    flex-direction: column;
+    overflow: auto;
+  }
+  article {
+    flex: none;
+    height: clamp(365px, calc(100dvh - 280px), min(110vw + 140px, 850px));
+  }
   aside {
     width: auto;
+    flex: 1 0 auto;
     overflow: visible;
     border: 0;
   }
@@ -859,6 +862,122 @@ aside {
   }
   .emptyLog {
     padding: 15px;
+  }
+}
+/* Keep the map full width above two columns of controls on portrait tablets. */
+@media (min-width: 680px) and (max-width: 1100px) and (orientation: portrait) {
+  article {
+    height: clamp(460px, calc(100dvh - 405px), 92vw);
+  }
+  aside:has(#modes) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+  .banner {
+    grid-column: 1 / -1;
+  }
+  .orderHeading {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+  }
+  #steps {
+    grid-column: 2;
+    grid-row: 3 / 6;
+    max-height: 205px;
+  }
+}
+/* Short landscape windows need a single troop row and reachable playback. */
+@media (min-width: 510px) and (max-height: 525px) and (orientation: landscape) {
+  header {
+    flex-wrap: nowrap;
+    padding: 3px 6px 6px;
+  }
+  header strong {
+    font-size: 21px;
+  }
+  .tools {
+    flex: 1;
+    order: 0;
+  }
+  .tools button {
+    height: 38px;
+    flex-direction: row;
+    font-size: 13px;
+  }
+  .tools svg {
+    display: none;
+  }
+  .help {
+    height: 36px;
+    width: 36px;
+    font-size: 21px;
+  }
+  #deck {
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    overflow-x: auto;
+    padding: 7px 4px;
+    gap: 3px;
+  }
+  #deck button {
+    min-width: 30px;
+    max-width: 58px;
+  }
+  #deck img {
+    height: 42px;
+  }
+  #deck span {
+    display: none;
+  }
+  #deck i {
+    bottom: 2px;
+  }
+  #deck button.on:enabled {
+    translate: 0 -2px;
+  }
+  nav {
+    bottom: 7px;
+    right: 7px;
+  }
+  nav button {
+    min-width: 32px;
+    height: 34px;
+    font-size: 14px;
+    padding-inline: 5px;
+  }
+  #fit {
+    width: 51px;
+  }
+  .banner,
+  #modes,
+  #action {
+    order: -1;
+  }
+  #steps,
+  #lvList {
+    flex: none;
+    height: 160px;
+    overscroll-behavior: auto;
+  }
+  #toast {
+    bottom: 50px;
+  }
+}
+@media (min-width: 510px) and (max-height: 525px) and (max-width: 760px) and (orientation: landscape) {
+  header strong {
+    font-size: 0;
+  }
+  header strong svg {
+    width: 36px;
+    height: 36px;
+  }
+  .tools button {
+    font-size: clamp(10px, 2vw, 13px);
+  }
+  article {
+    height: max(310px, calc(100dvh - 50px));
   }
 }
 
