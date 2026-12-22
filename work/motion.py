@@ -59,8 +59,21 @@ def sheet(renderer, symbols, poses, key):
         if name not in seen:
             seen[name] = len(clips)
             directions = []
+            pivots = []
             for export in keys:
                 symbol = symbols[export]
+                children = renderer.resource(symbol)["children"]
+                placements = renderer.timeline(symbol)[0]["placements"]
+                pivots.append(
+                    next(
+                        (
+                            [round(m[4], 2), round(m[5], 2)]
+                            for i, m, _ in placements
+                            if children[i]["name"] == "attack_pivot"
+                        ),
+                        None,
+                    )
+                )
                 frames = []
                 for index in range(duration(renderer.doc, symbol)):
                     image, rect = renderer.render(symbol, index)
@@ -80,6 +93,7 @@ def sheet(renderer, symbols, poses, key):
             clips.append(
                 {
                     "directions": directions,
+                    "pivots": pivots,
                     "fps": renderer.doc.index[symbol][1]["framerate"],
                     "scale": int(spec.get("Scale") or 100) / 100,
                 }
@@ -159,7 +173,9 @@ def build():
         if info["kind"] in ("hero", "pet"):
             actors[actor] = info
     data = {
-        "models": [actor for actor in lookup if (OUT / f"model_{actor}.webp").is_file()],
+        "models": [
+            actor for actor in lookup if (OUT / f"model_{actor}.webp").is_file()
+        ],
         "actors": actors,
         "sheets": sheets,
         "projectiles": catalogue["projectiles"],
