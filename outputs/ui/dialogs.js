@@ -52,7 +52,12 @@ function editor() {
   };
 }
 async function roster() {
-  let saved = await api("/api/army-library");
+  const [savedArmies, ref, portraits] = await Promise.all([
+    api("/api/army-library"),
+    api("/reference-army"),
+    api("/art/loadout.json").catch(() => ({})),
+  ]);
+  let saved = savedArmies;
   if (cfg.armyName && cfg.army)
     saved = [
       { name: cfg.armyName, document: cfg.army },
@@ -60,13 +65,14 @@ async function roster() {
     ];
   modalBox(
     "Army setup",
-    `<div class="row">
+    `<div class="row loadoutPicker">
        <select class="sp" aria-label="Army" id="army">
          <option value="-1">TH15 · Dragon air attack</option>
          ${saved.map((a, i) => `<option value="${i}" ${cfg.armyName == a.name ? "selected" : ""}>${esc(a.name)}</option>`).join("")}
        </select>
-       <button class="blue" id="edit" title="Save a loadout in the army editor">Editor ↗</button>
+       <button id="edit" title="Save a loadout in the army editor">Army editor</button>
      </div>
+     <div id="details"></div>
      <div class="settings row">
        <label>Attacker TH<input id="th" type="number" min="4" max="19" value="${esc(cfg.attacker.townHall)}"></label>
        <label>Warden<select id="wm"><option>air</option><option>ground</option></select></label>
@@ -74,7 +80,6 @@ async function roster() {
      </div>
      <label class="row"><input id="hiddenMode" type="checkbox" ${cfg.hidden ? "checked" : ""}>Estimate missing traps & Teslas</label>
      <small>These TH15 estimates vary by seed and stay separate from your editor file.</small>
-     <div class="card" id="details"></div>
      <details>
        <summary>Clan Castle spells</summary>
        <div id="donations"></div>
@@ -84,11 +89,10 @@ async function roster() {
        <button id="loadJSON">Import army</button>
        <button id="saveJSON">Export army</button>
        <input type="file" hidden id="armyfile" accept=".json">
-       <button id="apply" class="primary sp">Apply setup</button>
+       <button id="apply" class="green sp"><svg aria-hidden="true"><use href="#swords"/></svg>Apply setup</button>
      </div>`,
   );
   $("wm").value = cfg.attacker.wardenMode;
-  let ref = await api("/reference-army");
   let donated = [];
   function spells() {
     $("donations").innerHTML = donated
@@ -121,14 +125,19 @@ async function roster() {
         lvl.value = donated[i].level = cat.spells
           .find((s) => s.id == name.value)
           .levels.at(-1);
+        showLoadout();
       };
-      lvl.oninput = () => (donated[i].level = +lvl.value);
-      num.oninput = () => (donated[i].count = +num.value);
+      lvl.oninput = num.oninput = () => {
+        donated[i].level = +lvl.value;
+        donated[i].count = +num.value;
+        showLoadout();
+      };
       remove.onclick = () => {
         donated.splice(i, 1);
         spells();
       };
     });
+    showLoadout();
   }
   $("extra").onclick = () => {
     if (donated.length < 3) {
@@ -175,50 +184,64 @@ async function roster() {
     let a = saved[+$("army").value]?.document || ref;
     donated = clone(a.castle?.spells || []);
     spells();
-    const portrait = (id) =>
-      units[id]
-        ? `<img alt="" src="/art/i${units[id].id}.webp" onerror="this.hidden=true">`
-        : "";
-    const squad = [
-      ...(a.units || []),
-      ...(a.spells || []),
-      ...(a.sieges || []),
-    ];
+  }
+  function showLoadout() {
+    const a = saved[+$("army").value]?.document || ref;
+    const inventory = (items, kind) =>
+      items
+        .map((item) => {
+          const name = esc(units[item.id]?.name || item.id);
+          const icon =
+            portraits[item.id] || (units[item.id] && "i" + units[item.id].id);
+          const title = name + " · Level " + esc(item.level);
+          return `<div class="inventoryItem ${kind}" tabindex="0" title="${title}">
+        ${icon ? `<img src="/art/${esc(icon)}.webp" alt="" onerror="this.hidden=true">` : ""}
+        ${item.count ? `<b class="outlined">x${esc(item.count)}</b>` : ""}
+        <i class="levelBadge outlined">${esc(item.level)}</i>
+        <span class="itemName">${name}</span>
+      </div>`;
+        })
+        .join("");
+    const heroes = (a.heroes || [])
+      .map((hero) => {
+        const art = portraits[hero.id] || "i" + units[hero.id]?.id;
+        return `<div class="heroCard">
+        <div class="portrait">
+          <img src="/art/${esc(art)}.webp" alt="" onerror="this.hidden=true">
+          <i class="levelBadge outlined">${esc(hero.level)}</i>
+          <b class="outlined">${esc(hero.id)}</b>
+        </div>
+        ${hero.pet ? inventory([hero.pet], "pet") : ""}
+        <div class="gear">${inventory(hero.equipment || [], "equipment")}</div>
+      </div>`;
+      })
+      .join("");
     const reinforcements = [
       ...(a.castle?.units || []),
-      ...(a.castle?.spells || []),
+      ...donated,
       ...(a.sieges || []).flatMap((r) => r.garrison || []),
     ];
+    const shelf = (title, content) => `<div class="shelf">
+      <h3 class="outlined">${title}</h3>
+      <div class="slots">${content || "<small>None</small>"}</div>
+    </div>`;
     $("details").innerHTML = `
-      <div class="squad">${squad
-        .map(
-          (r) => `
-        <div class="row">${portrait(r.id)}
-          <div>${esc(units[r.id]?.name || r.id)}<br>
-          <small>${esc(r.count)} × Level ${esc(r.level)}</small></div>
-        </div>`,
-        )
-        .join("")}
-      </div>
-      <p>Reinforcements · ${
-        reinforcements
-          .map(
-            (r) =>
-              `${esc(r.count)} × ${esc(units[r.id]?.name || r.id)} L${esc(r.level)}`,
-          )
-          .join(", ") || "None"
-      }</p>
-      <div class="heroes">${(a.heroes || [])
-        .map(
-          (h) => `
-        <div class="row">${portrait(h.id)}
-          <div><b>${esc(h.id)} ${esc(h.level)}</b> ${h.pet ? "· " + esc(h.pet.id) : ""}
-          <br><small>${(h.equipment || []).map((e) => esc(e.id) + " " + esc(e.level)).join(" + ")}</small></div>
-        </div>`,
-        )
-        .join("")}
+      ${
+        heroes
+          ? `<div class="heroes"><h3 class="outlined">Heroes · ${a.heroes.length}</h3>
+      <div class="lineup">${heroes}</div></div>`
+          : ""
+      }
+      <div class="squad">
+        ${shelf("Troops", inventory(a.units || [], "troop"))}
+        <div class="support">
+          ${shelf("Spells", inventory(a.spells || [], "spell"))}
+          ${shelf("Siege", inventory(a.sieges || [], "siege"))}
+        </div>
+        ${shelf("Reinforcements", inventory(reinforcements, "reinforcement"))}
       </div>`;
   }
+
   $("army").onchange = details;
   details();
   $("edit").onclick = () => {

@@ -292,7 +292,15 @@ nav,
     inset 0 -4px #71513a,
     0 2px #12090095;
 }
+#base div {
+  min-width: 0;
+}
 #base b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
   font-size: clamp(20px, 2.1cqw, 30px);
   -webkit-text-stroke-width: 3.5px;
 }
@@ -522,15 +530,6 @@ nav svg {
   #base {
     top: 12px;
     max-width: 35%;
-  }
-  #base b {
-    display: block;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  #base div {
-    min-width: 0;
   }
   #score {
     padding-inline: 3px;
@@ -1204,25 +1203,39 @@ aside {
 
 /* Dialogs and review */
 dialog {
-  --pad: 18px;
-  color: var(--ink);
-  background: #ebdec6;
-  border: 3px solid var(--line);
-  border-radius: 17px;
+  --pad: 16px;
+  --muted: #f5dec7;
+  color: #fff7ea;
+  background: linear-gradient(#845a43, #623e2d 60%, #593829);
+  border: 2px solid #190f0c;
+  border-radius: 14px;
   box-shadow:
-    inset 0 0 0 3px #fff2d0,
-    inset 0 -6px #bca88a,
-    0 6px #2e190e,
+    inset 0 2px #ffffff50,
+    inset 0 -6px #3e281f,
+    0 5px #1c0d08,
     0 18px 44px #160d0780;
   padding: 0 var(--pad) calc(var(--pad) + 4px);
   width: min(510px, 96vw);
   max-width: 97vw;
   max-height: 94dvh;
 }
-dialog .card {
-  color: #fff8ef;
-  --muted: #f6e1c6;
+dialog .card b {
+  color: white;
 }
+dialog b {
+  text-shadow: 0 1px #210f0d;
+}
+dialog .dialogTitle {
+  background: linear-gradient(#7b6b60, #60514a 50%, #50423d 51%, #43352e);
+  box-shadow:
+    inset 0 3px #ffffff40,
+    0 2px #e39d5e74;
+  text-align: center;
+}
+.dialogTitle h2 {
+  margin-left: 34px;
+}
+
 dialog::backdrop {
   background: #160c08a6;
   backdrop-filter: blur(3px);
@@ -1260,7 +1273,7 @@ dialog details {
 }
 dialog summary {
   font: 17px var(--display);
-  color: #684022;
+  color: #ffe3b7;
 }
 input,
 select {
@@ -1301,7 +1314,7 @@ iframe {
   width: 100%;
 }
 #modal:has(#army) {
-  width: min(735px, 97vw);
+  width: min(1150px, 97vw);
 }
 .settings label {
   flex: 1;
@@ -1314,35 +1327,297 @@ iframe {
 .settings select {
   width: 100%;
 }
+#details {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+  container-type: inline-size;
+}
+#details h3 {
+  font-size: 19px;
+  margin: 0 0 6px;
+}
 .squad,
 .heroes {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.squad {
+  flex: 1.1;
+  gap: 9px;
 }
 .heroes {
-  grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+  flex: 1;
 }
-#details .row {
-  gap: 6px;
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.2;
+.lineup,
+.slots,
+.support,
+.gear {
+  display: flex;
+  gap: 5px;
 }
-#details img {
-  width: 36px;
-  height: 36px;
+.lineup,
+.portrait {
+  flex: 1;
+}
+.lineup {
+  flex-wrap: wrap;
+}
+.heroCard {
+  flex: 1 1 19%;
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
+  background: linear-gradient(#372873, #7355b7 55%, #413aa0);
+  border: 2px solid #231324;
+  border-radius: 9px;
+  padding: 5px;
+  box-shadow:
+    inset 0 2px #deaeff96,
+    inset 0 -3px #1b104e;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.portrait,
+.inventoryItem {
+  position: relative;
+  min-width: 0;
+}
+.portrait {
+  min-height: 155px;
+  margin: -5px -5px 0;
+  overflow: hidden;
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+/* The full-body exports have different amounts of transparent space. */
+.portrait img[src*="hero_art"] {
+  object-position: 50% 0;
+  transform-origin: 50% 4%;
+  transform: scale(1.65);
+}
+.portrait img[src$="_small.webp"] {
+  width: 335%;
+  height: auto;
+  top: -9%;
+  left: -120%;
+  transform: none;
+}
+.portrait img[src$="gw_small.webp"] {
+  left: -93%;
+}
+.portrait b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(transparent, #170941da);
+  text-align: center;
+  padding: 12px 1px 5px;
+  font-size: clamp(14px, 1.48cqw, 18px);
+}
+.support {
+  gap: 10px;
+}
+.support .shelf {
+  flex: 3;
+  min-width: 0;
+}
+.support .shelf:last-child {
+  flex: 1;
+  min-width: 96px;
+}
+.slots {
+  padding: 7px;
+  flex-wrap: wrap;
+  background: #3721137d;
+  border-radius: 11px;
+  box-shadow:
+    inset 0 3px 5px #120b095e,
+    0 1px #ffdbab59;
+}
+.inventoryItem {
+  background: linear-gradient(#388ac4, #6bc1e9);
+  border: 1px solid #1e1022;
+  border-radius: 7px;
+  width: clamp(58px, 7cqw, 84px);
+  aspect-ratio: 1;
+  box-shadow:
+    inset 0 2px 1px #fff9,
+    inset 0 -2px #23132780,
+    0 2px #2c1a1680;
+}
+.inventoryItem img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 2px 1px #49240155);
+  border-radius: inherit;
 }
-#details p {
-  border-block: 1px solid #cdbb9c;
-  padding: 8px 0;
+.inventoryItem b {
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  font-size: 18px;
+}
+.inventoryItem.spell {
+  background: linear-gradient(#6646a0, #ba88ee);
+}
+.inventoryItem.pet {
+  width: 100%;
+  aspect-ratio: 2.65;
+  background: linear-gradient(#30254a, #4b3c80);
+}
+.pet img {
+  object-fit: cover;
+  object-position: center 30%;
+}
+.equipment {
+  flex: 1;
+  width: auto;
+  background: linear-gradient(145deg, #9b3aca, #4cc9ed);
+}
+.equipment img {
+  padding: 2px;
+}
+.levelBadge {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  border: 1px solid #b9f4ff;
+  border-radius: 5px;
+  background: linear-gradient(#52e2f8, #118dba);
+  font-size: 15px;
+  padding: 0 3px 2px;
+}
+.heroCard .levelBadge {
+  background: #640d56;
+  border-color: #efa6ff;
+}
+.portrait .levelBadge {
+  top: 7px;
+  left: 7px;
+  bottom: auto;
+  font-size: 19px;
+}
+.itemName {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.inventoryItem:has(img:not([hidden])) .itemName {
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+.inventoryItem:focus {
+  outline: 2px solid #ffe358;
+  z-index: 1;
+}
+.inventoryItem:focus:has(img:not([hidden])) .itemName {
+  clip-path: none;
+  height: auto;
+  width: max-content;
+  max-width: 130px;
+  bottom: calc(100% + 4px);
+  padding: 4px 6px;
+  border-radius: 5px;
+  color: white;
+  background: #251717;
   font-size: 13px;
 }
-#details b {
-  font-size: 16px;
+.inventoryItem:last-child .itemName {
+  right: 0;
+  left: auto;
 }
+.heroCard:focus-within {
+  overflow: visible;
+}
+.inventoryItem:not(:has(img:not([hidden]))) {
+  height: auto;
+  min-height: 72px;
+  aspect-ratio: auto;
+  padding: 20px 2px 21px;
+}
+.inventoryItem:not(:has(img:not([hidden]))) .itemName {
+  position: static;
+  text-align: center;
+}
+#apply {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 21px;
+}
+.settings {
+  border-top: 2px solid #462a1c;
+  padding-top: 10px;
+}
+@media (max-width: 945px) {
+  #details {
+    flex-direction: column;
+  }
+  .lineup {
+    justify-content: center;
+  }
+  .portrait {
+    min-height: clamp(108px, 23cqw, 160px);
+  }
+  .heroCard {
+    max-width: 145px;
+  }
+  .support {
+    flex-wrap: wrap;
+  }
+  .support .shelf {
+    flex: 1 1 auto;
+  }
+  .support .shelf:last-child {
+    min-width: 75px;
+  }
+  .inventoryItem:not(.pet, .equipment) {
+    width: clamp(44px, 15cqw, 67px);
+  }
+}
+@media (max-width: 535px) {
+  .heroCard {
+    padding: 3px;
+    gap: 3px;
+  }
+  .portrait b {
+    font-size: 13px;
+  }
+  .lineup,
+  .gear {
+    gap: 3px;
+  }
+  .heroCard .levelBadge {
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+  .inventoryItem.pet {
+    aspect-ratio: 2;
+  }
+  .inventoryItem b {
+    font-size: 14px;
+  }
+}
+
 #donations input {
   width: 65px;
 }
@@ -1355,7 +1630,7 @@ iframe {
 .battleScore {
   text-align: center;
   font-size: 32px;
-  color: var(--ink);
+  color: white;
 }
 .battleScore .stars {
   font-size: 48px;
@@ -1384,13 +1659,7 @@ iframe {
     width: 48px;
     padding-inline: 3px;
   }
-  #details {
-    padding: 8px;
-  }
-  #details img {
-    width: 29px;
-    height: 29px;
-  }
+
   button {
     padding-inline: 9px;
   }
@@ -1410,7 +1679,7 @@ iframe {
 .orders th {
   position: sticky;
   top: 0;
-  background: #cfb68f;
+  background: #3c261c;
 }
 .orders th,
 .orders td {
@@ -1420,7 +1689,7 @@ iframe {
   border-bottom: 1px solid #b89b75;
 }
 .orders td:first-child {
-  color: #71391c;
+  color: #ffdb6f;
 }
 dialog summary {
   cursor: pointer;
