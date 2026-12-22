@@ -185,6 +185,20 @@ async function roster() {
     let a = saved[+$("army").value]?.document || ref;
     donated = clone(a.castle?.spells || []);
     spells();
+    $("details")
+      .querySelectorAll(".heroCard, .shelf")
+      .forEach((item, index) => {
+        animateUI(
+          item,
+          [
+            { opacity: 0, translate: "0 12px" },
+            { opacity: 1, translate: "0 -2px", offset: 0.73 },
+            { opacity: 1, translate: "0 0" },
+          ],
+          210,
+          index * 25,
+        );
+      });
   }
   function showLoadout() {
     const a = saved[+$("army").value]?.document || ref;

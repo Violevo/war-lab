@@ -959,6 +959,16 @@ function draw(now) {
   if (lastScore !== score) {
     $("score").innerHTML =
       stars(state.stars || 0) + " " + (state.pct || 0) + "%";
+    const previousStars = Number(lastScore?.split(":")[0] || 0);
+    if (state.stars > previousStars)
+      animateUI(
+        $("score").querySelectorAll("svg")[state.stars - 1],
+        [
+          { scale: 1.85, rotate: "-18deg" },
+          { scale: 1, rotate: "0deg" },
+        ],
+        300,
+      );
     lastScore = score;
   }
 }

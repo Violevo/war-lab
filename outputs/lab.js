@@ -175,6 +175,11 @@ function modalBox(title, body, wide = false) {
     body;
   modal.scrollTop = 0;
   if (!modal.open) modal.showModal();
+  else
+    animateUI(modal, [
+      { opacity: 0.55, translate: "0 8px" },
+      { opacity: 1, translate: "0 0" },
+    ]);
 }
 // Only reorder the local tray. Scheduled actions and saved armies use source IDs.
 const deckRows = [
@@ -409,6 +414,11 @@ function steps() {
       .join("") ||
     '<div class="emptyLog"><svg aria-hidden="true"><use href="#map"/></svg>Deploy your first unit to start.</div>';
   let cur = $("steps").querySelector(".active");
+  if (mode === 2 && rows.length)
+    animateUI($("steps").firstElementChild, [
+      { translate: "-14px 0", filter: "brightness(1.5)" },
+      { translate: "0 0", filter: "brightness(1)" },
+    ]);
   if (cur || mode === 2) $("steps").scrollTop = cur ? cur.offsetTop - 4 : 0;
 }
 function reset(m, custom = null, endTick = 11250) {

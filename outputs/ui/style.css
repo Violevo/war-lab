@@ -1815,3 +1815,105 @@ dialog summary {
   cursor: pointer;
   padding: 10px 0;
 }
+
+/* Keep the battle camera fixed. Only the surfaces above it move. */
+@media (prefers-reduced-motion: no-preference) {
+  #modal,
+  #soundPanel {
+    opacity: 0;
+    scale: 0.95;
+    transition:
+      opacity 115ms,
+      scale 115ms ease-in,
+      display 115ms allow-discrete,
+      overlay 115ms allow-discrete;
+  }
+  #soundPanel {
+    transform-origin: bottom left;
+  }
+  #modal[open],
+  #soundPanel:popover-open {
+    opacity: 1;
+    scale: 1;
+    transition:
+      opacity 110ms,
+      scale 235ms cubic-bezier(0.2, 1.55, 0.4, 1);
+    @starting-style {
+      opacity: 0;
+      scale: 0.89;
+    }
+  }
+  #modal:not([open]),
+  #soundPanel:not(:popover-open) {
+    pointer-events: none;
+  }
+  #modal::backdrop {
+    opacity: 0;
+    transition:
+      opacity 115ms,
+      display 115ms allow-discrete,
+      overlay 115ms allow-discrete;
+  }
+  #modal[open]::backdrop {
+    opacity: 1;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  #planner:not([hidden]) {
+    animation: panel-enter 210ms cubic-bezier(0.15, 0.9, 0.32, 1);
+  }
+  @media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+    #planner:not([hidden]) {
+      animation-name: settle;
+    }
+  }
+  #reopen:not([hidden]),
+  #toast:not(:empty),
+  #scout[open] nav,
+  .step.active,
+  #lvChoice > .row,
+  #modes .on,
+  #result > .row,
+  #action > button,
+  #modal .card {
+    animation: settle 175ms ease-out;
+  }
+  @keyframes panel-enter {
+    from {
+      opacity: 0.35;
+      clip-path: inset(0 0 0 42%);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes settle {
+    from {
+      opacity: 0.45;
+      translate: 0 5px;
+    }
+  }
+  .battleScore .stars svg:not(.empty) {
+    animation: award 320ms cubic-bezier(0.24, 1.65, 0.42, 1) 90ms backwards;
+  }
+  .battleScore .stars svg:nth-child(2) {
+    animation-delay: 195ms;
+  }
+  .battleScore .stars svg:nth-child(3) {
+    animation-delay: 300ms;
+  }
+  @keyframes award {
+    from {
+      opacity: 0;
+      scale: 0.35;
+      rotate: -24deg;
+    }
+  }
+  .portrait img {
+    transition: scale 210ms ease-out;
+  }
+  .heroCard:is(:hover, :focus-within) .portrait img {
+    scale: 1.055;
+  }
+}
