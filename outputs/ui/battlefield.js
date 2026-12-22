@@ -117,6 +117,7 @@ function spirit(type, t) {
     oval(-7, -15, 6, 8, "#3092c5");
   } else oval(18 + 4 * f, -35, 5, 6, "#96edff");
 }
+let baseArt = {};
 function drawBaseTerrain(terrain) {
   // The war background was exported at 68% of its original size. The
   // game projects one tile step to (28, 21), twice our canvas units.
@@ -128,6 +129,21 @@ function drawBaseTerrain(terrain) {
     terrain.naturalWidth * unit,
     terrain.naturalHeight * unit,
   );
+}
+function drawBaseBuilding(i, im, x, y) {
+  const bounds = baseArt[buildingKey(i)];
+  if (!bounds) return false;
+  // Symbols are registered at the back corner of the footprint. The
+  // layout and hit testing use its center, including for one-tile walls.
+  if (im.naturalWidth)
+    C.drawImage(
+      im,
+      x + bounds.x / 2,
+      y - i.n * 10.5 + bounds.y / 2,
+      bounds.w / 2,
+      bounds.h / 2,
+    );
+  return true;
 }
 function draw(now) {
   let w = field.clientWidth,
@@ -180,9 +196,11 @@ function draw(now) {
       }
       continue;
     }
-    let im = editingLevels
-      ? buildingArt({ ...i, level: draft[address(i)] ?? i.level })
-      : i.im;
+    const item = editingLevels
+      ? { ...i, level: draft[address(i)] ?? i.level }
+      : i;
+    let im = editingLevels ? buildingArt(item) : i.im;
+    if (!live && drawBaseBuilding(item, im, x, y)) continue;
     oval(x + 1, y + 2, r * 0.58, r * 0.36, "#27151a4f");
     if (im.naturalWidth) {
       let width = wall

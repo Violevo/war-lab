@@ -8,6 +8,7 @@
 !/work/native_service.py
 !/work/launch.py
 !/work/artwork.py
+!/work/base_view.py
 !/work/mapart.py
 !/work/make.py
 !/work/levels.py

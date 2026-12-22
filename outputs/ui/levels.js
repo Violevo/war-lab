@@ -12,9 +12,12 @@ const editable = (i) =>
   i.key !== "Town Hall" &&
   !i.secret &&
   i.key !== "EmptyHeroFlag";
-function buildingArt(i) {
+function buildingKey(i) {
   let asset = levelArt[i.key]?.[i.level];
-  return img(asset ? asset + (i.mask ? "_" + i.mask : "") : "b" + bmap[i.key]);
+  return asset ? asset + (i.mask ? "_" + i.mask : "") : "b" + bmap[i.key];
+}
+function buildingArt(i) {
+  return img(buildingKey(i));
 }
 function levelMode() {
   if (busy || editingLevels || !session || !layoutItems.some(editable)) return;

@@ -16,7 +16,16 @@ def main():
             raise SystemExit(
                 f"Expected the matching universal {game['version']} package"
             )
-    for stage in ("make", "levels", "clips", "extend", "more", "icons", "pose"):
+    for stage in (
+        "make",
+        "levels",
+        "base_view",
+        "clips",
+        "extend",
+        "more",
+        "icons",
+        "pose",
+    ):
         subprocess.run(
             [sys.executable, "-X", "utf8", f"work/{stage}.py"], cwd=ROOT, check=True
         )
@@ -24,6 +33,7 @@ def main():
     for name in (
         "b.json",
         "levels.json",
+        "base_view.json",
         "terrain.webp",
         "lv35_15_1.webp",
         "4000008.webp",

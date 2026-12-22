@@ -643,9 +643,11 @@ function end() {
   review();
 }
 async function init() {
-  [levelArt, referenceLevels] = await Promise.all([
+  [levelArt, referenceLevels, baseArt] = await Promise.all([
     api("/art/levels.json"),
     api("/reference-levels"),
+    // Older installations can still display their original sprites.
+    api("/art/base_view.json").catch(() => ({})),
   ]);
   if (!cfg.levels) cfg.levels = cfg.layout ? {} : referenceLevels;
 
