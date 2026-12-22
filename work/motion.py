@@ -7,6 +7,7 @@ from pathlib import Path
 
 from artwork import Renderer, exports, load, names
 from battle_catalogue import DECODED, _groups, build_battle_catalogue, shot_sources
+from hero import lookup
 from PIL import Image
 from sc_studio.rendering import pil_image
 
@@ -125,6 +126,7 @@ def build():
     sources = shot_sources()
     roster = {int(p.stem) for p in OUT.glob("4*.webp") if p.stem.isdigit()}
     roster.update(sources["summons"].values())
+    roster.add(4000148)  # Super Yeti's Electromites spawn on damage.
     jobs = {}
     scheduled = set()
     for group in _groups(DECODED, "characters"):
@@ -133,7 +135,7 @@ def build():
             continue
         levels = []
         for row in group:
-            animation = row["Animation"]
+            animation = row["Animation"] or group[0]["Animation"]
             poses = sets.get(animation, {})
             src = poses.get("walk", poses.get("idle", {})).get("SWF")
             if src in names and animation not in scheduled:
@@ -157,6 +159,7 @@ def build():
         if info["kind"] in ("hero", "pet"):
             actors[actor] = info
     data = {
+        "models": [actor for actor in lookup if (OUT / f"model_{actor}.webp").is_file()],
         "actors": actors,
         "sheets": sheets,
         "projectiles": catalogue["projectiles"],

@@ -1,4 +1,8 @@
+"""Bake procedural poses for the local 3D models, anchored at their feet."""
+
 import math
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import gl as g
 import numpy as np
@@ -6,51 +10,106 @@ from hero import lookup
 from models import mesh, render
 from PIL import Image
 
+# Accessory submeshes are stored separately in the bind pose.
 offsets = {
-    "archerqueen": {10: [7, 11, 4]},
-    "grandwarden": {1: [10, 14, 2], 11: [-10, 8, 2]},
-    "royalchampion": {2: [8, 12, 1], 3: [-6, 10, 3]},
-    "barbking": {2: [9, 12, 2]},
-    "princeminion": {3: [9, 12, 0]},
+    "archerqueen": {10: [6.7, 11, 3], 13: [6.7, 12.6, 3]},
+    "grandwarden": {1: [9.4, 14, 0], 11: [-9, 9, 1]},
+    "royalchampion": {2: [6.7, 13, 1], 3: [-6, 11, 2]},
+    "barbking": {2: [10, 13, 2]},
+    "princeminion": {3: [10, 13, 0]},
 }
+OUT = Path("work/sprites")
+VIEWS = (math.pi * 0.79, math.pi * 0.5, math.pi * 0.21)
+CELL = 144
 
 
-def bake(name, id):
-    v, uv, img, idx, n, ids, bones = mesh(name)
+def bake(item):
+    actor, name = item
+    v, uv, texture, idx, normals, ids, weights, bones = mesh(name)
     p, b = g.gl(name + "_default_geo")
     acc = [g.obj(k) for k in g.vec(g.rel(p[0]))]
+    weapon = np.zeros(len(v), dtype=bool)
     for j, loc in offsets.get(name, {}).items():
         a = acc[j]
         subset = np.unique(np.frombuffer(b, "<u2", g.u(a[3]), g.u(a[1]) if a[1] else 0))
         pts = v[subset]
         pts -= pts.mean(0)
         if name == "archerqueen":
-            pts[:, [0, 1, 2]] = pts[:, [2, 0, 1]]
+            pts = pts[:, [0, 2, 1]]
         v[subset] = pts + loc
+        if loc[0] > 0:
+            weapon[subset] = True
+
+    def influence(*parts):
+        mask = np.array([any(part in bone.lower() for part in parts) for bone in bones])
+        return (mask[ids] * weights).sum(1).clip(0, 1)
+
+    wings = influence("wing")
+    cloak = influence("cape", "tail", "robe", "hair")
+    arm = influence(
+        "wrist", "elbow", "forearm", "thumb", "index", "middle", "pinky", "ring_"
+    )
+    arm[weapon] = 1
     h = v[:, 1].max()
-    frames = Image.new("RGBA", (144 * 12, 144))
-    for frame in range(12):
-        u = v.copy()
-        x, y, z = u.T
-        phase = frame * math.pi / 6
-        cycle = np.sin(phase)
-        foot = np.clip(0.4 - y / h, 0, 0.4)
-        z += foot * np.sign(x) * cycle * 0.32 * h
-        y += np.maximum(0, foot * np.sign(x) * np.cos(phase)) * 0.16 * h
-        upper = np.clip((np.abs(x) / h - 0.13) * 3, 0, 1)
-        if name in ["dragonduke", "electro_owl", "princeminion"]:
-            y += upper * cycle * h * 0.16
-        else:
-            z -= np.sign(x) * upper * cycle * h * 0.11
-        y += h * (
-            0.035 * np.sin(phase)
-            if name in ["grandwarden", "dragonduke", "electro_owl", "princeminion"]
-            else 0.025 * np.cos(phase * 2)
-        )
-        im = render(u, uv, img, idx, n, 180, 0.7 + cycle * 0.09)
-        frames.paste(im.resize((144, 144), Image.Resampling.LANCZOS), (frame * 144, 0))
-    frames.save("work/sprites/" + str(id) + ".webp", quality=94)
+    pet = actor >= 73000000
+    flying = name in ("electro_owl", "dragonduke", "princeminion")
+    frames = Image.new("RGBA", (CELL * 16, CELL * 9))
+    for row, count in enumerate((12, 8, 16)):
+        for frame in range(count):
+            phase = frame * math.tau / count
+            u = v.copy()
+            x, y, z = u.T
+            stride = math.sin(phase) if row == 0 and not flying else 0
+            upper = np.clip(y / h * 1.8, 0, 1)
+            leg = np.clip(1 - y / (h * 0.39), 0, 1) * (1 - cloak)
+            side = np.sign(x) * (np.sign(z) if pet else 1)
+            z += leg * side * stride * h * 0.145
+            if stride or (row == 0 and not flying):
+                y += leg * np.maximum(0, side * math.cos(phase)) * h * 0.085
+                y += h * 0.023 * (1 - math.cos(phase * 2))
+            else:
+                y += upper * h * 0.013 * math.sin(phase)
+            if flying:
+                y += h * 0.044 * math.sin(phase)
+                y += wings * np.abs(x) * 0.62 * math.sin(phase + 0.6)
+            z -= cloak * h * (0.044 + 0.035 * math.sin(phase - 0.8))
+            if not pet:
+                z -= arm * side * stride * h * 0.11
+            if row == 2:
+                # Anticipation, release at frame six, then settle.
+                swing = np.interp(frame, [0, 3, 6, 8, 15], [0, -0.5, 1, 0.74, 0])
+                z += upper * h * swing * (0.19 if pet else 0.10)
+                y -= upper * h * swing * (0.12 if pet else 0.025)
+                if not pet:
+                    reach = arm * (x > 0)
+                    if name in (
+                        "barbking",
+                        "royalchampion",
+                        "grandwarden",
+                        "princeminion",
+                    ):
+                        angle = swing * (1.65 if name == "barbking" else 1.17)
+                        pivot = h * 0.41
+                        dy = y[weapon] - pivot
+                        dz = z[weapon].copy()
+                        y[weapon] = pivot + dy * math.cos(angle) - dz * math.sin(angle)
+                        z[weapon] = dy * math.sin(angle) + dz * math.cos(angle)
+                    lift = max(0, swing) if name == "archerqueen" else -min(0, swing)
+                    y += reach * lift * h * 0.17
+                    z += reach * swing * h * 0.13
+                    x -= reach * max(0, swing) * h * 0.09
+            for view, angle in enumerate(VIEWS):
+                im = render(u, uv, texture, idx, normals, 180, angle, height=h)
+                frames.paste(
+                    im.resize((CELL, CELL), Image.Resampling.LANCZOS),
+                    (frame * CELL, (row * 3 + view) * CELL),
+                )
+    frames.save(OUT / f"model_{actor}.webp", lossless=True, method=2)
+    frames.crop((0, 2 * CELL, 12 * CELL, 3 * CELL)).save(
+        OUT / f"{actor}.webp", quality=94
+    )
 
 
-for id, name in lookup.items():
-    bake(name, id)
+if __name__ == "__main__":
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        list(pool.map(bake, lookup.items()))

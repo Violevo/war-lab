@@ -49,24 +49,29 @@ def mesh(name):
         g.a[g.rel(k[6]) + 4 : g.rel(k[6]) + 4 + g.u(g.rel(k[6]))].decode()
         for k in map(g.obj, g.vec(g.rel(p[13])))
     ]
+    # Skin indices refer to the joint palette, not scene graph order.
+    skin = g.obj(g.vec(g.rel(p[17]))[0])
+    joints = g.rel(skin[3])
+    palette = [bones[g.u(joints + 4 + i * 4)] for i in range(g.u(joints))]
+    weights = np.ndarray((n, 4), "u1", b, t["offset"] + 16, (t["stride"], 1)) / 255
     idx = np.concatenate(
         [
             np.frombuffer(b, "<u2", g.u(o[3]), g.u(o[1]) if o[1] else 0)
             for o in map(g.obj, g.vec(g.rel(p[0]))[:-1])
         ]
     ).reshape(-1, 3)
-    return v, uv, img, idx, normal, ids[:, 0], bones[-(int(ids.max()) + 1) :]
+    return v, uv, img, idx, normal, ids, weights, palette
 
 
-def render(v, uv, img, idx, normal, size=200, angle=0.68, flip=False):
+def render(v, uv, img, idx, normal, size=200, angle=0.68, flip=False, height=None):
     px, py, pz = v.T
     x = px * math.cos(angle) + pz * math.sin(angle)
     z = pz * math.cos(angle) - px * math.sin(angle)
     y = -py * 0.9 + z * 0.436
     depth = z * 0.9 + py * 0.436
-    k = size * 0.7 / (py.max() - py.min())
+    k = size * 0.53 / height if height else size * 0.7 / (py.max() - py.min())
     x = x * k + size / 2
-    y = y * k + size * 0.82
+    y = y * k + size * (0.74 if height else 0.82)
     pt = np.stack([x, y, depth], 1)[idx]
     low = pt[:, :, :2].min(1).astype(int).clip(0, size - 1)
     hi = pt[:, :, :2].max(1).astype(int).clip(0, size - 1)
@@ -84,7 +89,7 @@ def render(v, uv, img, idx, normal, size=200, angle=0.68, flip=False):
     with np.errstate(all="ignore"):
         r = (dx * e[face, 1] - dy * e[face, 0]) / det
         s = (dy * d[face, 0] - dx * d[face, 1]) / det
-    yes = (r >= 0) & (s >= 0) & (r + s <= 1)
+        yes = (det != 0) & (r >= 0) & (s >= 0) & (r + s <= 1)
     f = face[yes]
     ix = ix[yes]
     iy = iy[yes]
@@ -99,6 +104,12 @@ def render(v, uv, img, idx, normal, size=200, angle=0.68, flip=False):
         (vv * len(img)).astype(int) % len(img),
         (uu * img.shape[1]).astype(int) % img.shape[1],
     ].copy()
+    if height:
+        # Keep illumination on the camera side as the model turns.
+        normal = normal.copy()
+        nx, nz = normal[:, 0].copy(), normal[:, 2].copy()
+        normal[:, 0] = nx * math.cos(angle) + nz * math.sin(angle)
+        normal[:, 2] = nz * math.cos(angle) - nx * math.sin(angle)
     light = np.einsum("ij,ijk->ik", bary, normal[idx[f]]) @ np.array([-0.4, 0.65, 0.5])
     col[:, :3] = np.clip(
         col[:, :3].astype(float) * (0.87 + 0.57 * light[:, None]), 0, 255
