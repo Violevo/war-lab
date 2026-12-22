@@ -221,3 +221,19 @@ test("observed shots align attack markers without triggering neighboring troops"
   assert.equal(run("tracks.get(2).release"), 40);
   assert.equal(run("clipPose(release,102.5,1).frame[0]"), 2);
 });
+
+test("odd single-tick updates preserve native shots without replaying a launch", () => {
+  const { run } = viewer();
+  run(`
+    const performance = { now:()=>100 };
+    const step = (t,shots=[],beams=[])=>applyState({t,shots,beams,hp:[],actors:[]});
+    step(2,[[1,6000001,0,0]]);
+    step(4,[[1,6000001,20,15]],[[4,8,1,2,3,4]]);
+    step(5);
+  `);
+  assert.equal(run("state.shots[0][2]"), 20);
+  assert.equal(run("state.trails.get(1)[2]"), 0);
+  assert.equal(run("state.beams.length"), 1);
+  run("step(6)");
+  assert.equal(run("state.shots.length + state.beams.length"), 0);
+});

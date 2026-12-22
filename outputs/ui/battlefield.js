@@ -588,10 +588,11 @@ function drawAttack(actor, tick) {
 }
 
 function drawProjectiles(blend) {
-  const before = new Map((prev.shots || []).map((s) => [s[0], s]));
+  // Hold the last trail instead of interpolating the same segment twice.
+  if (state.shots === prev.shots) blend = 1;
   for (const shot of state.shots || []) {
     const [id, type, x, y] = shot;
-    const old = before.get(id) || shot;
+    const old = state.trails?.get(id) || shot;
     const dx = x - old[2],
       dy = y - old[3];
     const [u, v] = point(

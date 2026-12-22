@@ -448,10 +448,18 @@ function toggle() {
 }
 function applyState(s) {
   prev = state;
-  state = s;
+  // The bridge samples projectiles and beams every two ticks. An odd
+  // single-tick response has no sample, even while a beam is continuous.
+  state =
+    s.t === prev.t + 1 && s.t % 2 && !s.shots?.length && !s.beams?.length
+      ? { ...s, shots: prev.shots, beams: prev.beams, trails: prev.trails }
+      : {
+          ...s,
+          trails: new Map((prev.shots || []).map((row) => [row[0], row])),
+        };
   lag = Math.max(16, Math.min(180, ((s.t - prev.t) * 16) / speed));
   startMs = performance.now();
-  trackActors(s);
+  trackActors(state);
   let health = new Map(s.hp.map((a) => [a[0], a]));
   for (let i of layoutItems) {
     let h = health.get(i.j);
