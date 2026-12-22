@@ -142,7 +142,7 @@ function spirit(type, t) {
   } else oval(18 + 4 * f, -35, 5, 6, "#96edff");
 }
 let baseArt = {};
-let villageTerrain;
+let villageTerrain, canopy;
 let villageVisible = localStorage.warScenery !== "war";
 async function loadScenery() {
   // Optional in older installs. Build the static composite once, outside the frame loop.
@@ -169,6 +169,35 @@ async function loadScenery() {
   layer(meadow, 1895, 1188);
   brush.filter = "hue-rotate(10deg) saturate(1.22) brightness(.88)";
   layer(shore, 2862, 1279);
+  brush.filter = "none";
+  // Continue the tree line at its original scale beyond the finite map.
+  // Mirror a patch of the south-east canopy so neighboring edges match.
+  const tile = document.createElement("canvas");
+  const size = 320;
+  tile.width = tile.height = 2 * size;
+  const trees = tile.getContext("2d");
+  for (const x of [-1, 1])
+    for (const y of [-1, 1]) {
+      trees.setTransform(x, 0, 0, y, size, size);
+      trees.drawImage(terrain, 1920, 1180, size, size, 0, 0, size, size);
+    }
+  canopy = C.createPattern(tile, "repeat");
+  canopy.setTransform(new DOMMatrix().rotate(23).scale(0.86));
+  // Feather just the edge of the export, outside the deployment diamond.
+  brush.globalCompositeOperation = "destination-in";
+  for (const [w, h] of [
+    [terrain.width, 0],
+    [0, terrain.height],
+  ]) {
+    const fade = brush.createLinearGradient(0, 0, w, h);
+    const edge = 68 / (w + h);
+    fade.addColorStop(0, "transparent");
+    fade.addColorStop(edge, "black");
+    fade.addColorStop(1 - edge, "black");
+    fade.addColorStop(1, "transparent");
+    brush.fillStyle = fade;
+    brush.fillRect(0, 0, terrain.width, terrain.height);
+  }
   villageTerrain = terrain;
   const button = $("scenery");
   button.hidden = false;
@@ -188,6 +217,27 @@ function drawBaseTerrain(terrain, w, h) {
   // The war background was exported at 68% of its original size. The
   // game projects one tile step to (28, 21), twice our canvas units.
   const unit = 0.5 / 0.68;
+  if (terrain === villageTerrain) {
+    const x = -cx / scale,
+      y = -cy / scale;
+    const width = w / scale,
+      height = h / scale;
+    C.fillStyle = canopy;
+    C.fillRect(x, y, width, height);
+    const sea = C.createLinearGradient(-246, 328, -339, 452);
+    sea.addColorStop(0, "#0c1a0b66");
+    sea.addColorStop(1, "#0c435e");
+    C.fillStyle = sea;
+    C.fillRect(x, y, width, height);
+    C.drawImage(
+      terrain,
+      -1809 / 2,
+      -1176 / 2,
+      terrain.width * unit,
+      terrain.height * unit,
+    );
+    return;
+  }
   // Extra-wide or tall windows can expose the finite image edges. Stretch
   // only the outer cliffs and forest, never the field or its stone border.
   function slices(start, pixels, margin, extent) {
