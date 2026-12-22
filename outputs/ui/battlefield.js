@@ -117,6 +117,18 @@ function spirit(type, t) {
     oval(-7, -15, 6, 8, "#3092c5");
   } else oval(18 + 4 * f, -35, 5, 6, "#96edff");
 }
+function drawBaseTerrain(terrain) {
+  // The war background was exported at 68% of its original size. The
+  // game projects one tile step to (28, 21), twice our canvas units.
+  const unit = 0.5 / 0.68;
+  C.drawImage(
+    terrain,
+    -1809 / 2,
+    -1176 / 2,
+    terrain.naturalWidth * unit,
+    terrain.naturalHeight * unit,
+  );
+}
 function draw(now) {
   let w = field.clientWidth,
     h = field.clientHeight,
@@ -135,7 +147,10 @@ function draw(now) {
   C.translate(cx, cy);
   C.scale(scale, scale);
   let terrain = img("terrain");
-  if (terrain.naturalWidth) C.drawImage(terrain, -1030, -661, 2060, 1455);
+  if (terrain.naturalWidth) {
+    if (!live) drawBaseTerrain(terrain);
+    else C.drawImage(terrain, -1030, -661, 2060, 1455);
+  }
   if (grid)
     for (let j = 0; j <= 50; j++) {
       line(...point(0, j), ...point(50, j), 1, "#fff3");
