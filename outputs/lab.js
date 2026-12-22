@@ -80,6 +80,7 @@ const img = (k) => {
 };
 const msg = (s) => ($("toast").textContent = s);
 function error(e) {
+  sound.stop();
   busy = playing = false;
   msg(e.message || String(e));
   console.error(e);
@@ -258,6 +259,7 @@ function steps() {
 }
 function reset(m, custom = null, endTick = 11250) {
   if (busy || (!custom && !results.length && m != 2)) return;
+  sound.stop();
   epoch++;
   if (!custom && rank < 0) rank = 0;
   mode = m;
@@ -344,6 +346,7 @@ function reset(m, custom = null, endTick = 11250) {
 }
 async function prepare(options = cfg) {
   if (busy) return;
+  sound.stop();
   busy = true;
   epoch++;
   playing = false;
@@ -444,6 +447,7 @@ async function begin() {
     let s = await post("start");
     if (ver != epoch) return;
     live = true;
+    sound.play("battle_scene_change_sfx_01", 0.45);
     applyState(s);
     playing = true;
     actions();
@@ -455,6 +459,7 @@ async function begin() {
 function toggle() {
   if (!live) return begin();
   playing = !playing;
+  if (!playing) sound.stop();
   press = null;
   actions();
 }
@@ -472,11 +477,15 @@ function applyState(s) {
   lag = Math.max(16, Math.min(180, ((s.t - prev.t) * 16) / speed));
   startMs = performance.now();
   trackActors(state);
+  if (playing) sound.frame(prev, state);
   let health = new Map(s.hp.map((a) => [a[0], a]));
   for (let i of layoutItems) {
     let h = health.get(i.j);
     if (!h || !h[2]) continue;
-    if (i.hp > 0 && h[1] <= 0) bursts.push({ ...i, time: startMs });
+    if (i.hp > 0 && h[1] <= 0) {
+      bursts.push({ ...i, time: startMs });
+      if (playing && i.key !== "Wall") sound.play("building_destroyed_01", 0.43, 320);
+    }
     i.hp = h[1] / h[2];
   }
   drawNeeded = true;
@@ -589,6 +598,7 @@ async function pump() {
     if (ver != epoch || finished) return;
     for (let [j, a] of cmd.entries()) {
       if (j < s.ok.length && s.ok[j] !== false) {
+        if (playing) sound.deploy(a);
         consume(a);
         log.push({ ...a, tick: t, second: t * 0.016, count: 1 });
         msg("");
@@ -600,7 +610,10 @@ async function pump() {
             clock(t * 0.016) +
             ". Reset or choose another plan.",
         );
-      } else msg("Deployment rejected · Try another tile");
+      } else {
+        sound.play("bad_move_06", 0.5, 400);
+        msg("Deployment rejected · Try another tile");
+      }
       if (mode != 2) {
         let old = pos;
         advance();
@@ -642,6 +655,7 @@ function frame(now) {
 }
 function end() {
   if (finished) return;
+  if (log.length) sound.play(state.stars ? "winwinwin" : "battle_lost_02", 0.55);
   playing = false;
   finished = true;
   press = null;
@@ -786,5 +800,74 @@ const sound = (() => {
     }, true);
   }
 
-  return { init, play, stop };
+  const deployments = {
+    "Archer Queen": "archer_queen_deploy_01",
+    "Barbarian King": "barbarian_king_deploy",
+    "Grand Warden": "grand_warden_deploy_02",
+    "Dragon Duke": "dragonduke_default_deploy",
+    "Minion Prince": "MinionPrince_Default_Deploy",
+    "Royal Champion": "Vo_RoyalChampion_Angry",
+    Dragon: "dragon_deploy_01",
+    "Dragon Rider": "dragon_rider_dep_01",
+    "Baby Dragon": "babydragon_deploy_01",
+    "Electro Dragon": "electro_dragon_sfx_dep_01",
+    Balloon: "balloon_deploy_02",
+    Minion: "garg_deploy_02",
+    Barbarian: "barb_deploy_11",
+    Archer: "archer_deploy_09",
+    Giant: "giant_deploy_04",
+    Goblin: "goblin_deploy_14",
+    "P.E.K.K.A": "deploy_pekka_05",
+    Healer: "healer_deploy_01",
+    Witch: "witch_deploy_01",
+    Headhunter: "headhunter_dep_01",
+    "Hog Rider": "boarrider_deploy_01",
+    Golem: "stone_golem_deploy_01",
+    Rage: "bottle_rage_magic_07v2",
+    Freeze: "freeze_spell_01",
+    Clone: "copy_spell_deploy_01",
+    Poison: "vial_poison_hit_gound_01",
+    Invisibility: "invis_spell_01",
+    Healing: "bottle_heal_magic_03",
+    Jump: "bottle_jump_spell_01",
+    Lightning: "bottle_break_04_lightning_01",
+  };
+  const abilities = {
+    "Archer Queen": "archer_invis_01v2",
+    "Barbarian King": "barb_king_rage_fist_01",
+    "Grand Warden": "grand_warden_shield_01",
+    "Dragon Duke": "dragonduke_default_enrage",
+  };
+  function deploy(action) {
+    const name = unit(action).name;
+    if (action.kind === "hero_ability")
+      return play(abilities[name] || "hero_energized", 0.7, 300);
+    if (action.kind === "siege_release") return play("explosion_02");
+    const fallback = action.kind === "spell" ? "magic_bottle_fall_05"
+      : action.kind === "siege" ? "battle_ram_deploy_01" : "tiny_deploy_05";
+    play(deployments[name] || fallback, 0.6, 310);
+  }
+
+  const shots = {
+    cannon: "cannon_fire_01", mortar: "mortar_fire_02_with_fall",
+    arrow: "bow_attack", bolt: "arrow_hit_07", fire: "dragon_attack_01",
+    magic: "wizard_hit_01", frost: "wizard_hit_01", wind: "air_cannon_fire_04",
+    heal: "healer_attack_01", missile: "explosion_02",
+  };
+  const rewards = ["clash_get_first_star_01", "clash_get_second_star_01", "clash_get_third_star_01"];
+  function frame(before, after) {
+    if (after.stars > before.stars) play(rewards[after.stars - 1], 0.8);
+    if (after.beams?.length) play("tesla_zap_01", 0.17, 700);
+    // Odd ticks can carry the exact same projectile sample forward.
+    if (after.shots !== before.shots) {
+      for (const [id, type] of after.shots || []) {
+        if (after.trails?.has(id)) continue;
+        const family = motionArt.projectiles?.[type]?.family;
+        if (shots[family]) play(shots[family], 0.22, 380);
+      }
+    }
+    if (after.pct > before.pct) play("giant_attack_hit_01", 0.18, 260);
+  }
+
+  return { init, play, stop, deploy, frame };
 })();

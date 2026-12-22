@@ -23,6 +23,7 @@ bottle_rage_magic_07v2 bottle_heal_magic_03 bottle_jump_spell_01
 bottle_break_04_lightning_01 freeze_spell_01 invis_spell_01 magic_bottle_fall_05
 hero_energized grand_warden_shield_01 archer_invis_01v2 dragonduke_default_enrage
 barb_king_rage_fist_01
+garg_deploy_02 copy_spell_deploy_01 vial_poison_hit_gound_01 Vo_RoyalChampion_Angry
 """.split())
 
 
