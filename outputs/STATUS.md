@@ -43,6 +43,18 @@ The local installation report records the package hash, database, runtime, Andro
 
 Use Ctrl+C in the launcher window to stop the local service. If launch fails, inspect work/launch.log and work/boot.log. [Verify.cmd](Verify.cmd) is a diagnostic for the original fixture and requires the service to be stopped. It uses the same port. The recommended attack has its own archived verification above.
 
+## Inspect a base
+
+Before starting an attack, select **View base** next to the zoom buttons to
+fill the window. Drag to pan, scroll to zoom and select the percentage to
+recenter. The grid outlines the 44 × 44 buildable area. **Esc** or **Exit view**
+returns to the previous camera and grid. From **Levels**, the viewer includes
+unapplied changes. Inspecting the base cannot deploy troops.
+
+The viewer uses the reconstructed building types and levels. Full stores,
+lighting and turret directions are illustrative. The live battle uses its
+own rendering and deployment grid.
+
 ## Screenshot-based level revision
 
 Open Plans and choose **Dragons · Screenshot estimates** for the updated base. The older example has been retired. Use **Levels** to click a building, Shift-click matching pieces or choose **All of type**. Choose a level, optionally mark it confirmed, press **Set level**, then **Apply levels**. The editor shows changed artwork before applying. Level changes are stored in War Lab setup data separately from the standalone editor geometry.

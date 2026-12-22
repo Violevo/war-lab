@@ -1,7 +1,6 @@
-"""Recover the original registration of locally rendered village artwork."""
+"""Build lossless, registered stills for the local base viewer only."""
 
 import json
-import math
 from pathlib import Path
 
 from artwork import Renderer, exports
@@ -22,18 +21,14 @@ def still_frame(renderer, symbol, kind):
     return {"Cannon": 100, "Dark Elixir Drill": 160}.get(kind, 0)
 
 
-def sprite(renderer, symbol, frame=0, output=None):
-    if output:
-        image, rect = renderer.render(symbol, frame)
-        pil_image(image).save(FOLDER / f"{output}.webp", lossless=True)
-    else:
-        rect = renderer.bounds(symbol)
-    # Preserve the symbol origin even if sheet() downsampled it.
+def sprite(renderer, symbol, output, frame=0):
+    image, rect = renderer.render(symbol, frame)
+    pil_image(image).save(FOLDER / f"{output}.webp", lossless=True)
     return {
         "x": round(rect.left(), 2),
         "y": round(rect.top(), 2),
-        "w": math.ceil(rect.width()),
-        "h": math.ceil(rect.height()),
+        "w": image.width(),
+        "h": image.height(),
         "image": output,
     }
 
@@ -63,9 +58,7 @@ def build():
                 for suffix in masks:
                     symbol = symbols[name + suffix]
                     frame = still_frame(renderer, symbol, kind)
-                    entry = sprite(
-                        renderer, symbol, frame, f"view_{key}" if frame else None
-                    )
+                    entry = sprite(renderer, symbol, f"view_{key}{suffix}", frame)
                     if base in foundations:
                         entry["ground"] = foundations[base]
                     catalog[key + suffix] = entry

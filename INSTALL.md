@@ -99,6 +99,15 @@ The diagnostic saves its input copies in a timestamped outputs/runs folder. The 
 
 Use tools/build_editor.py --check to compare the generated editor with the template and reference image. Rebuilding a changed editor saves the previous file under work/recovery. Use outputs/backend.py --check for layout geometry.
 
+### Updating the base viewer
+
+New artwork builds include the static viewer. On an existing installation with
+the local artwork and building files already in place, run
+`./work/python/python.exe work/base_view.py` from the repository root and
+refresh War Lab between attempts. This rebuilds only the viewer stills and
+`work/sprites/base_view.json`. Keep these files private. If the manifest is
+absent, the viewer falls back to the older building artwork.
+
 ### Practice snapshots
 
 The first server start each day copies an existing database to outputs/backups before migration. Snapshots are private and retained until you remove them. Keep a separate copy off the machine. With War Lab stopped, use the following commands, substituting the snapshot filename.
