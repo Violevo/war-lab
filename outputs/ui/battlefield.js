@@ -1026,12 +1026,21 @@ function setGrid(enabled) {
 $("range").onclick = () => setGrid(!grid);
 window.onkeydown = (e) => {
   if (
-    e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey ||
-    scout.open || editingLevels || modal.open ||
-    e.target.isContentEditable || e.target.closest?.("input, select, textarea, #soundPanel")
+    e.defaultPrevented ||
+    e.repeat ||
+    e.isComposing ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey ||
+    scout.open ||
+    editingLevels ||
+    modal.open ||
+    e.target.isContentEditable ||
+    e.target.closest?.("input, select, textarea, #soundPanel")
   )
     return;
-  if (e.key === " " && (e.target === $("inspect") || e.target === $("speaker"))) return;
+  if (e.key === " " && (e.target === $("inspect") || e.target === $("speaker")))
+    return;
   if (e.key == " " && mode != 2) {
     e.preventDefault();
     toggle();

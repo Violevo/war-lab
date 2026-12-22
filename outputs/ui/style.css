@@ -412,6 +412,11 @@ nav svg {
 #volumeValue {
   float: right;
 }
+#soundPanel label.row {
+  margin-top: 10px;
+  font-size: 16px;
+  cursor: pointer;
+}
 #volume {
   width: 140px;
   padding: 0;
@@ -732,7 +737,9 @@ nav svg {
   bottom: 2px;
   right: 4px;
   font-size: clamp(14px, 1.7cqw, 22px);
-  text-shadow: 0 2px #000, 1px 0 #000;
+  text-shadow:
+    0 2px #000,
+    1px 0 #000;
 }
 #deck .power {
   box-shadow: 0 0 9px 3px #ffe330;

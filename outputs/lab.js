@@ -82,6 +82,7 @@ const img = (k) => {
 const msg = (s) => ($("toast").textContent = s);
 function error(e) {
   sound.stop();
+  sound.ui("blocked");
   busy = playing = false;
   msg(e.message || String(e));
   console.error(e);
@@ -137,7 +138,11 @@ const deckRows = [
   ["troop", "1234567890-=", ["Dragon", "Dragon Rider"]],
   ["siege", "Z", []],
   ["castle", "X", []],
-  ["hero", "QWERTYUIOP", ["Archer Queen", "Grand Warden", "Royal Champion", "Dragon Duke"]],
+  [
+    "hero",
+    "QWERTYUIOP",
+    ["Archer Queen", "Grand Warden", "Royal Champion", "Dragon Duke"],
+  ],
   ["spell", "ASDFGHJKL", ["Lightning", "Rage", "Freeze"]],
 ];
 function deploymentDeck(army) {
@@ -145,7 +150,9 @@ function deploymentDeck(army) {
   const items = Object.values(army.composition).filter(Array.isArray).flat();
   for (const [kind, keys, preferred] of deckRows) {
     const group = army.cards.filter((a) => a.kind === kind);
-    const slots = preferred.map((name) => group.find((a) => unit(a).name === name));
+    const slots = preferred.map((name) =>
+      group.find((a) => unit(a).name === name),
+    );
     // Extra cards take vacant slots first, retaining their relative army order.
     for (const card of group) {
       if (slots.includes(card)) continue;
@@ -156,14 +163,21 @@ function deploymentDeck(army) {
     slots.forEach((card, index) => {
       if (!card) return;
       const item = items.find((r) => r.id === card.source_id);
-      deck.push({ ...card, key: keys[index], level: item?.level || 1, pet: item?.pet?.id });
+      deck.push({
+        ...card,
+        key: keys[index],
+        level: item?.level || 1,
+        pet: item?.pet?.id,
+      });
     });
   }
   return deck;
 }
 function showDeck() {
   // On phones, start a second row at the heroes when both rows fit.
-  const split = cards.findIndex((a) => ["hero", "hero_ability", "spell"].includes(a.kind));
+  const split = cards.findIndex((a) =>
+    ["hero", "hero_ability", "spell"].includes(a.kind),
+  );
   const tail = cards.length - split;
   const rows = Math.min(split, tail) >= 4 && Math.max(split, tail) <= 8;
   $("deck").style.setProperty("--army-row", rows ? split : 7);
@@ -199,8 +213,8 @@ function showDeck() {
     .join("");
 }
 function choose(j) {
-  if (busy || finished || !cards[j]?.count) return;
-  sound.play(cards[j].kind === "spell" ? "spell_ui_select_01" : "troop_ui_select_01");
+  if (busy || finished || !cards[j]?.count) return sound.ui("blocked");
+  sound.ui(power(cards[j]) ? "activate" : cards[j].kind);
   selected = j;
   showDeck();
   if (mode && power(cards[j])) deploy(null);
@@ -298,7 +312,7 @@ function steps() {
 }
 function reset(m, custom = null, endTick = 11250) {
   if (busy || (!custom && !results.length && m != 2)) return;
-  sound.stop();
+  sound.stopBattle();
   epoch++;
   if (!custom && rank < 0) rank = 0;
   mode = m;
@@ -378,7 +392,7 @@ function reset(m, custom = null, endTick = 11250) {
 }
 async function prepare(options = cfg) {
   if (busy) return;
-  sound.stop();
+  sound.stopBattle();
   busy = true;
   epoch++;
   playing = false;
@@ -491,7 +505,8 @@ async function begin() {
 function toggle() {
   if (!live) return begin();
   playing = !playing;
-  if (!playing) sound.stop();
+  if (!playing) sound.stopBattle();
+  sound.ui(playing ? "expand" : "collapse");
   press = null;
   actions();
 }
@@ -516,7 +531,8 @@ function applyState(s) {
     if (!h || !h[2]) continue;
     if (i.hp > 0 && h[1] <= 0) {
       bursts.push({ ...i, time: startMs });
-      if (playing && i.key !== "Wall") sound.play("building_destroyed_01", 0.43, 320);
+      if (playing && i.key !== "Wall")
+        sound.play("building_destroyed_01", 0.43, 320);
     }
     i.hp = h[1] / h[2];
   }
@@ -687,7 +703,8 @@ function frame(now) {
 }
 function end() {
   if (finished) return;
-  if (log.length) sound.play(state.stars ? "winwinwin" : "battle_lost_02", 0.55);
+  if (log.length)
+    sound.play(state.stars ? "winwinwin" : "battle_lost_02", 0.55);
   playing = false;
   finished = true;
   press = null;
@@ -717,14 +734,15 @@ function end() {
 async function init() {
   sound.init();
   loadScenery();
-  [levelArt, referenceLevels, baseArt, motionArt, portraits] = await Promise.all([
-    api("/art/levels.json"),
-    api("/reference-levels"),
-    // Older installations can still display their original sprites.
-    api("/art/base_view.json").catch(() => ({})),
-    api("/art/motion.json").catch(() => ({})),
-    api("/art/loadout.json").catch(() => ({})),
-  ]);
+  [levelArt, referenceLevels, baseArt, motionArt, portraits] =
+    await Promise.all([
+      api("/art/levels.json"),
+      api("/reference-levels"),
+      // Older installations can still display their original sprites.
+      api("/art/base_view.json").catch(() => ({})),
+      api("/art/motion.json").catch(() => ({})),
+      api("/art/loadout.json").catch(() => ({})),
+    ]);
   if (!cfg.levels) cfg.levels = cfg.layout ? {} : referenceLevels;
 
   requestAnimationFrame(frame);
@@ -750,31 +768,75 @@ window.addEventListener("DOMContentLoaded", init);
 
 // Keep audio independent of the worker clock and saved battle configuration.
 const sound = (() => {
-  const clips = new Map(), voices = new Set(), lastPlayed = new Map();
-  let context, master, volume, previous = 45;
+  const clips = new Map(),
+    voices = new Map(),
+    lastPlayed = new Map();
+  let context,
+    master,
+    volume,
+    previous = 45;
 
-  function play(name, gain = 0.65, interval = 65) {
+  function play(name, gain = 0.65, interval = 65, rate = 1, duration, cue) {
     if (!volume || document.hidden || !context) return;
-    const buffer = clips.get(name);
+    const buffer = clips.get(name) || (cue && clips.get("button_click"));
     const now = context.currentTime;
-    if (!buffer || now - lastPlayed.get(name) < interval / 1000) return;
-    if (voices.size >= 12 && gain < 0.5) return;
-    if (voices.size >= 18) voices.values().next().value.stop();
-    lastPlayed.set(name, now);
+    const key = cue || name;
+    if (!buffer || now - lastPlayed.get(key) < interval / 1000) return;
+    if (voices.size >= 12 && gain < 0.5 && (!cue || cue === "hover")) return;
+    if (voices.size >= 18) voices.keys().next().value.stop();
+    lastPlayed.set(key, now);
     const source = context.createBufferSource();
     const level = context.createGain();
     source.buffer = buffer;
+    if (rate !== 1) source.playbackRate.value = rate;
     level.gain.value = gain;
+    // Keep the attack of longer game clips, fading before the next interaction.
+    if (duration && buffer.duration > duration * rate) {
+      level.gain.setValueAtTime(gain, now + duration * 0.55);
+      level.gain.linearRampToValueAtTime(0, now + duration);
+    }
     source.connect(level).connect(master);
-    voices.add(source);
+    voices.set(source, cue);
     source.onended = () => voices.delete(source);
     source.start();
+    if (duration) source.stop(now + duration);
   }
 
-  function stop() {
-    for (const voice of voices) voice.stop();
-    voices.clear();
-    lastPlayed.clear();
+  function stop(battleOnly = false) {
+    for (const [voice, cue] of voices) {
+      if (battleOnly && cue) continue;
+      voice.stop();
+      voices.delete(voice);
+    }
+    for (const key of lastPlayed.keys())
+      if (!battleOnly || !cues[key]) lastPlayed.delete(key);
+  }
+
+  // Clip, gain, minimum gap (ms), playback rate, optional maximum length (s).
+  const cues = {
+    hover: ["button_click", 0.25, 65, 1.65],
+    click: ["button_click", 0.8, 45],
+    open: ["ui_gen_popup_large_open", 1.15, 100, 1.12, 0.44],
+    close: ["ui_gen_popup_large_close", 1.08, 100, 1.18, 0.42],
+    expand: ["ui_gen_popup_small_open", 1.9, 70, 1.15],
+    collapse: ["ui_gen_popup_small_close", 2, 70, 1.1],
+    on: ["wall_place_01", 0.35, 50, 1.34],
+    off: ["wall_pickup_01", 0.35, 50, 1.05],
+    tick: ["button_click", 0.38, 85, 1.26],
+    select: ["sfx_ui_cardcollects_tap_01", 0.28, 65, 1.22, 0.22],
+    tab: ["sfx_ui_battleoptions_select", 0.5, 80, 1.25, 0.34],
+    apply: ["ui_sp_reward_chosen", 0.6, 180, 1.3, 0.48],
+    blocked: ["sfx_ui_battleoptions_blocked", 0.43, 300],
+    troop: ["troop_ui_select_01", 0.48, 50],
+    spell: ["spell_ui_select_01", 0.63, 55],
+    hero: ["hero_ui_select_01", 0.4, 65, 1.04, 0.36],
+    siege: ["select_balloon_bus", 0.29, 80, 1.2, 0.4],
+    activate: ["ui_sp_progress_small", 0.54, 110, 1.2, 0.27],
+  };
+  function ui(cue) {
+    if (cue === "hover" && !$("hoverAudio").checked) return;
+    const [name, gain, interval, rate, duration] = cues[cue] || cues.click;
+    play(name, gain, interval, rate, duration, cue);
   }
 
   function setVolume(value) {
@@ -785,7 +847,8 @@ const sound = (() => {
     $("volumeValue").value = volume + "%";
     $("mute").textContent = volume ? "Mute" : "Unmute";
     $("speaker").classList.toggle("muted", !volume);
-    if (master) master.gain.setTargetAtTime(volume / 100, context.currentTime, 0.012);
+    if (master)
+      master.gain.setTargetAtTime(volume / 100, context.currentTime, 0.012);
     localStorage.warVolume = volume;
     localStorage.warPreviousVolume = previous;
   }
@@ -803,20 +866,131 @@ const sound = (() => {
     if (!clips.size) throw Error("No playable clips");
   }
 
+  // Delegate from the document so rebuilt cards, lists and dialogs work immediately.
+  function bindControls(doc) {
+    const controls =
+      "button, input, select, textarea, summary, a[href], [role=button], .inventoryItem, #ref";
+    let hovered,
+      keyboard = false;
+    doc.addEventListener(
+      "pointermove",
+      (event) => {
+        if (event.pointerType === "touch" || event.buttons) return;
+        const target = event.target.closest(controls);
+        if (target === hovered) return;
+        hovered = target;
+        if (target && !target.disabled) ui("hover");
+      },
+      true,
+    );
+    doc.addEventListener("pointerleave", () => {
+      hovered = null;
+    });
+    doc.addEventListener(
+      "keydown",
+      (event) => {
+        keyboard = event.key === "Tab" || event.key.startsWith("Arrow");
+      },
+      true,
+    );
+    doc.addEventListener(
+      "pointerdown",
+      (event) => {
+        keyboard = false;
+        if (event.target.matches("select")) ui("expand");
+        if (
+          event.target.matches(
+            "input:not([type=checkbox],[type=range],[type=radio]), textarea",
+          )
+        )
+          ui("click");
+      },
+      true,
+    );
+    doc.addEventListener("focusin", (event) => {
+      if (keyboard && event.target.matches(controls)) ui("hover");
+    });
+    doc.addEventListener(
+      "click",
+      (event) => {
+        const target = event.target.closest(controls);
+        if (!target || target.disabled || target.closest("#deck")) return;
+        if (
+          target.matches(
+            "input, select, textarea, #mute, #speaker, #inspect, .dialogTitle button",
+          )
+        )
+          return;
+        if (target.matches("summary"))
+          return ui(target.parentElement.open ? "collapse" : "expand");
+        if (target.matches(".inventoryItem")) return ui("select");
+        if (target.matches("#reopen, #extra")) return ui("expand");
+        if (target.matches(".closePanel, #cancelLv, .red"))
+          return ui("collapse");
+        if (
+          target.matches("#apply, #saveLv, #use, #setLv, #share, [data-open]")
+        )
+          return ui("apply");
+        if (target.closest("#modes, #tools") || target.matches("[role=tab]"))
+          return ui("tab");
+        if (target.matches("[aria-pressed]"))
+          return ui(target.ariaPressed === "true" ? "off" : "on");
+        ui("click");
+      },
+      true,
+    );
+    doc.addEventListener("input", (event) => {
+      if (
+        event.target.matches(
+          "input[type=range], input[type=number], input[type=text], textarea",
+        )
+      )
+        ui("tick");
+    });
+    doc.addEventListener(
+      "change",
+      (event) => {
+        const target = event.target;
+        if (target.matches("input[type=checkbox], input[type=radio]"))
+          ui(target.checked ? "on" : "off");
+        if (target.matches("select, input[type=file]")) ui("select");
+      },
+      true,
+    );
+    doc.addEventListener(
+      "beforetoggle",
+      (event) => {
+        const open = event.newState === "open";
+        if (event.target.matches("dialog")) ui(open ? "open" : "close");
+        else if (event.target.matches("[popover]"))
+          ui(open ? "expand" : "collapse");
+      },
+      true,
+    );
+  }
+
   function init() {
     const panel = $("soundPanel");
     previous = Number(localStorage.warPreviousVolume) || 45;
     setVolume(Number(localStorage.warVolume ?? 45));
     function position() {
       const rect = $("speaker").getBoundingClientRect();
-      panel.style.left = Math.max(5, Math.min(innerWidth - 280, rect.left - 12)) + "px";
+      panel.style.left =
+        Math.max(5, Math.min(innerWidth - 280, rect.left - 12)) + "px";
       panel.style.bottom = innerHeight - rect.top + 8 + "px";
     }
     panel.addEventListener("beforetoggle", position);
     window.addEventListener("resize", position);
     $("volume").oninput = (event) => setVolume(event.target.valueAsNumber);
-    $("volume").onchange = () => play("button_click");
-    $("mute").onclick = () => setVolume(volume ? 0 : previous);
+    $("volume").onchange = () => ui("click");
+    $("mute").onclick = () => {
+      setVolume(volume ? 0 : previous);
+      if (volume) ui("on");
+    };
+    $("hoverAudio").checked = localStorage.warHoverAudio !== "off";
+    $("hoverAudio").onchange = (event) => {
+      localStorage.warHoverAudio = event.target.checked ? "on" : "off";
+    };
 
     if (!window.AudioContext) {
       $("speaker").hidden = true;
@@ -824,14 +998,17 @@ const sound = (() => {
     }
     preload().catch(() => {
       $("speaker").disabled = true;
-      $("speaker").title = "Audio unavailable. See Practice audio in INSTALL.md";
+      $("speaker").title =
+        "Audio unavailable. See Practice audio in INSTALL.md";
     });
     function unlock() {
       if (!context) {
         context = new AudioContext();
         master = context.createGain();
         master.gain.value = volume / 100;
-        master.connect(context.createDynamicsCompressor()).connect(context.destination);
+        master
+          .connect(context.createDynamicsCompressor())
+          .connect(context.destination);
       }
       if (context.state === "suspended") context.resume().catch(() => {});
     }
@@ -840,10 +1017,7 @@ const sound = (() => {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) stop();
     });
-    document.addEventListener("click", (event) => {
-      if (event.target.closest("button") && !event.target.closest("#deck"))
-        play("button_click");
-    }, true);
+    bindControls(document);
   }
 
   const deployments = {
@@ -889,18 +1063,32 @@ const sound = (() => {
     if (action.kind === "hero_ability")
       return play(abilities[name] || "hero_energized", 0.7, 300);
     if (action.kind === "siege_release") return play("explosion_02");
-    const fallback = action.kind === "spell" ? "magic_bottle_fall_05"
-      : action.kind === "siege" ? "battle_ram_deploy_01" : "tiny_deploy_05";
+    const fallback =
+      action.kind === "spell"
+        ? "magic_bottle_fall_05"
+        : action.kind === "siege"
+          ? "battle_ram_deploy_01"
+          : "tiny_deploy_05";
     play(deployments[name] || fallback, 0.6, 310);
   }
 
   const shots = {
-    cannon: "cannon_fire_01", mortar: "mortar_fire_02_with_fall",
-    arrow: "bow_attack", bolt: "arrow_hit_07", fire: "dragon_attack_01",
-    magic: "wizard_hit_01", frost: "wizard_hit_01", wind: "air_cannon_fire_04",
-    heal: "healer_attack_01", missile: "explosion_02",
+    cannon: "cannon_fire_01",
+    mortar: "mortar_fire_02_with_fall",
+    arrow: "bow_attack",
+    bolt: "arrow_hit_07",
+    fire: "dragon_attack_01",
+    magic: "wizard_hit_01",
+    frost: "wizard_hit_01",
+    wind: "air_cannon_fire_04",
+    heal: "healer_attack_01",
+    missile: "explosion_02",
   };
-  const rewards = ["clash_get_first_star_01", "clash_get_second_star_01", "clash_get_third_star_01"];
+  const rewards = [
+    "clash_get_first_star_01",
+    "clash_get_second_star_01",
+    "clash_get_third_star_01",
+  ];
   function frame(before, after) {
     if (after.stars > before.stars) play(rewards[after.stars - 1], 0.8);
     if (after.beams?.length) play("tesla_zap_01", 0.17, 700);
@@ -915,5 +1103,5 @@ const sound = (() => {
     if (after.pct > before.pct) play("giant_attack_hit_01", 0.18, 260);
   }
 
-  return { init, play, stop, deploy, frame };
+  return { init, play, ui, stop, stopBattle: () => stop(true), deploy, frame };
 })();

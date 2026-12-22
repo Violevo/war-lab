@@ -269,18 +269,31 @@ test("deployment keys follow the PC tray and stay with activated cards", () => {
     session.composition = {};
     cards = deploymentDeck(session);
   `);
-  assert.deepEqual(Array.from(run("cards.map(c => c.key + ' ' + c.source_id)")), [
-    "1 Dragon", "2 Dragon Rider", "Z Battle Blimp",
-    "Q Archer Queen", "W Grand Warden", "E Royal Champion", "R Dragon Duke",
-    "A Lightning", "S Rage", "D Freeze",
-  ]);
+  assert.deepEqual(
+    Array.from(run("cards.map(c => c.key + ' ' + c.source_id)")),
+    [
+      "1 Dragon",
+      "2 Dragon Rider",
+      "Z Battle Blimp",
+      "Q Archer Queen",
+      "W Grand Warden",
+      "E Royal Champion",
+      "R Dragon Duke",
+      "A Lightning",
+      "S Rage",
+      "D Freeze",
+    ],
+  );
   run(`
     consume(cards[2]); consume(cards[3]);
     const key = (key, options={}) => window.onkeydown({key,target:{},preventDefault(){},...options});
     key('q'); key('w',{repeat:true}); key('d',{ctrlKey:true});
   `);
   assert.equal(run("cards[selected].kind"), "hero_ability");
-  assert.equal(run("session.cards.find(c => c.source_id === 'Archer Queen').kind"), "hero");
+  assert.equal(
+    run("session.cards.find(c => c.source_id === 'Archer Queen').kind"),
+    "hero",
+  );
   run("key('Z')");
   assert.equal(run("cards[selected].kind"), "siege_release");
 });
@@ -289,11 +302,11 @@ test("audio throttles waves, skips repeated state and respects mute", async () =
   const { run, elements } = viewer();
   await run(`(async () => {
     const handlers = {};
-    document.addEventListener = (name, fn) => handlers[name] = fn;
+    document.addEventListener = (name, fn) => (handlers[name] ??= []).push(fn);
     $("soundPanel").addEventListener = () => {};
     $("speaker").classList = { toggle() {} };
     const names = ["dragon_deploy_01", "freeze_spell_01", "cannon_fire_01",
-      "building_destroyed_01", "clash_get_first_star_01"];
+      "building_destroyed_01", "clash_get_first_star_01", "button_click", "hero_ui_select_01"];
     globalThis.api = async () => Object.fromEntries(names.map((n,i) => [n,i]));
     globalThis.atob = (i) => String.fromCharCode(i);
     globalThis.OfflineAudioContext = class {
@@ -306,13 +319,21 @@ test("audio throttles waves, skips repeated state and respects mute", async () =
       createGain() { return node; }
       createDynamicsCompressor() { return node; }
       createBufferSource() {
-        return { ...node, start() { played.push(this.buffer); }, stop() {} };
+        return { ...node, playbackRate: {}, start() { played.push(this.buffer); }, stop() {} };
       }
     };
     sound.init();
-    handlers.pointerdown();
+    handlers.pointerdown.forEach(fn => fn({target:{matches:()=>false}}));
     await Promise.resolve();
     await Promise.resolve();
+    const hover = handlers.pointermove[0];
+    const button = {};
+    hover({ target:{closest:()=>button} });
+    sound.stop(); // A second move inside this control must stay silent.
+    hover({ target:{closest:()=>button} });
+    $("hoverAudio").checked = false;
+    hover({ target:{closest:()=>({})} });
+    sound.ui("hero");
     units[1] = { name: "Dragon" };
     units[2] = { name: "Freeze" };
     sound.deploy({ kind:"troop", source_id:1 });
@@ -329,11 +350,17 @@ test("audio throttles waves, skips repeated state and respects mute", async () =
       applyState({ t, shots:t===3?[]:[[1,6,0,0]], stars:1, hp:[[0,0,10]], actors:[] });
     }
     $("mute").onclick();
+    sound.ui("click");
     sound.deploy({ kind:"troop", source_id:1 });
   })()`);
   assert.deepEqual(Array.from(run("played")), [
-    "dragon_deploy_01", "freeze_spell_01", "clash_get_first_star_01",
-    "cannon_fire_01", "building_destroyed_01",
+    "button_click",
+    "hero_ui_select_01",
+    "dragon_deploy_01",
+    "freeze_spell_01",
+    "clash_get_first_star_01",
+    "cannon_fire_01",
+    "building_destroyed_01",
   ]);
   assert.equal(elements.volume.value, 0);
   elements.mute.onclick();
