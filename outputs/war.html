@@ -150,51 +150,61 @@
         </g>
       </symbol>
     </svg>
-    <header class="timber">
-      <strong
-        ><svg aria-hidden="true"><use href="#crest" /></svg>WAR
-        <em>LAB</em></strong
-      >
-      <div class="tools">
-        <button onclick="library()">
-          <svg aria-hidden="true"><use href="#map" /></svg>Import base
-        </button>
-        <button onclick="editor()">
-          <svg aria-hidden="true"><use href="#hammer" /></svg>Base editor
-        </button>
-        <button onclick="levelMode()">
-          <svg aria-hidden="true"><use href="#ranks" /></svg>Levels
-        </button>
-        <button onclick="roster()">
-          <svg aria-hidden="true"><use href="#swords" /></svg>Army
-        </button>
-        <button onclick="compare()">
-          <svg aria-hidden="true"><use href="#scroll" /></svg>Plans
-        </button>
-        <button onclick="historyView()">
-          <svg aria-hidden="true"><use href="#glass" /></svg>History
-        </button>
-      </div>
-      <button
-        class="help blue"
-        aria-label="Field manual"
-        title="Field manual"
-        onclick="help()"
-      >
-        ?
-      </button>
-    </header>
     <main>
       <article>
         <section>
           <canvas id="field"></canvas>
-          <div class="hud" id="base"></div>
-          <div class="hud right row outlined">
-            <span class="row"
-              ><svg aria-hidden="true"><use href="#glass" /></svg
-              ><span id="clock">3:00</span></span
+          <header aria-label="War Lab">
+            <div class="tools setupTools">
+              <button
+                aria-label="Import base"
+                title="Import base"
+                onclick="library()"
+              >
+                <svg aria-hidden="true"><use href="#map" /></svg>Import
+              </button>
+              <button
+                aria-label="Base editor"
+                title="Base editor"
+                onclick="editor()"
+              >
+                <svg aria-hidden="true"><use href="#hammer" /></svg>Editor
+              </button>
+              <button onclick="levelMode()">
+                <svg aria-hidden="true"><use href="#ranks" /></svg>Levels
+              </button>
+            </div>
+            <div class="tools battleTools">
+              <button class="primary armyTool" onclick="roster()">
+                <span aria-hidden="true"
+                  ><img src="/art/i4000001.webp" alt="" /><img
+                    src="/art/i4000000.webp"
+                    alt="" /></span
+                >Army
+              </button>
+              <button onclick="compare()">
+                <svg aria-hidden="true"><use href="#scroll" /></svg>Plans
+              </button>
+              <button onclick="historyView()">
+                <svg aria-hidden="true"><use href="#glass" /></svg>History
+              </button>
+            </div>
+            <button
+              class="help blue"
+              aria-label="Field manual"
+              title="Field manual"
+              onclick="help()"
             >
-            <span id="score"></span>
+              i
+            </button>
+          </header>
+          <div class="hud" id="base"></div>
+          <div class="hud timer outlined">
+            <span>Battle ends in</span><b id="clock">3:00</b>
+          </div>
+          <div class="hud right outlined">
+            <span>Destruction</span>
+            <div id="score"></div>
           </div>
           <nav aria-label="Battlefield view">
             <button id="inspect" class="blue" hidden>View base</button>
@@ -236,7 +246,7 @@
           </nav>
           <div class="hud" role="status" id="toast"></div>
         </section>
-        <footer id="deck" class="timber" aria-label="Deployment cards"></footer>
+        <footer id="deck" aria-label="Deployment cards"></footer>
       </article>
       <aside>
         <div class="row banner">
