@@ -227,8 +227,6 @@ function showDeck() {
   $("deck").style.setProperty("--magic-row", rows ? tail : 7);
   $("deck").innerHTML = cards
     .map((a, j) => {
-      const active = selected === j;
-      const name = esc(label(a));
       const shortName = unit(a)
         .name.replace("Grand ", "")
         .replace("Archer Queen", "Queen")
@@ -238,28 +236,88 @@ function showDeck() {
         .replace("Baby Dragon", "Baby D.")
         .replace("Battle Blimp", "Blimp");
       const pet = portraits[a.pet];
-      const amount = power(a)
-        ? "⚡"
-        : (a.kind === "hero" || a.kind === "siege") && a.count
-          ? ""
-          : "x" + a.count;
-      return `<button class="${a.kind}${active ? " on" : ""}${power(a) ? " power" : ""}"
-      aria-pressed="${active}" aria-label="${name} · Level ${a.level} ${power(a) ? "Activate" : "× " + a.count}"
+      return `<button
       ${a.key ? `aria-keyshortcuts="${a.key}"` : ""}
-      title="${name} · Level ${a.level}${a.pet ? " · " + esc(a.pet) : ""}${a.key ? " · " + a.key : ""}" ${a.count ? "" : "disabled"} onclick="choose(${j})">
+      onclick="choose(${j})">
       <img src="/art/i${unit(a).id}.webp" alt="" onerror="this.hidden=true;this.parentNode.classList.add('missing')">
       ${pet ? `<img class="petBadge" alt="" src="/art/${esc(pet)}.webp" onerror="this.hidden=true">` : ""}
-      <b>${amount}</b><i>${a.level}</i>${a.key ? `<kbd>${a.key}</kbd>` : ""}
-      <span>${power(a) ? "Activate" : esc(shortName)}</span>
+      <b></b><i>${a.level}</i>${a.key ? `<kbd>${a.key}</kbd>` : ""}
+      <span>${esc(shortName)}</span>
     </button>`;
     })
     .join("");
+  updateDeck();
+}
+// Preserve focus and in-flight animations when the worker accepts a drop.
+function updateDeck(pressed) {
+  Array.from($("deck").children).forEach((button, j) => {
+    const card = cards[j];
+    const active = selected === j;
+    const first = !button.dataset.kind;
+    if (
+      first ||
+      button.dataset.kind !== card.kind ||
+      +button.dataset.count !== card.count
+    ) {
+      const ready = power(card);
+      const name = label(card) + " · Level " + card.level;
+      button.title = [name, card.pet, card.key].filter(Boolean).join(" · ");
+      button.setAttribute(
+        "aria-label",
+        name + (ready ? " Activate" : " × " + card.count),
+      );
+      if (!first) button.classList.remove(button.dataset.kind);
+      button.classList.add(card.kind);
+      button.classList.toggle("power", ready);
+      button.dataset.kind = card.kind;
+      button.dataset.count = card.count;
+      button.disabled = !card.count;
+      const count = button.querySelector("b");
+      count.textContent = ready
+        ? "⚡"
+        : ["hero", "siege"].includes(card.kind)
+          ? ""
+          : "x" + card.count;
+      if (ready) button.querySelector("span").textContent = "Activate";
+      if (!first)
+        animateUI(
+          count,
+          [{ scale: 1.55, color: "#ffe34a" }, { scale: 1 }],
+          240,
+        );
+    }
+    if (
+      pressed === j ||
+      (!first && active && !button.classList.contains("on"))
+    ) {
+      animateUI(
+        button,
+        [
+          { transform: "scale(.91)" },
+          { transform: "scale(1.07)", offset: 0.48 },
+          { transform: "scale(1)" },
+        ],
+        225,
+      );
+      animateUI(
+        button.querySelector("img"),
+        [
+          { scale: 1, filter: "brightness(1.65)" },
+          { scale: 1.12 },
+          { scale: 1, filter: "brightness(1)" },
+        ],
+        275,
+      );
+    }
+    button.classList.toggle("on", active);
+    button.ariaPressed = String(active);
+  });
 }
 function choose(j) {
   if (busy || finished || !cards[j]?.count) return sound.ui("blocked");
   sound.ui(power(cards[j]) ? "activate" : cards[j].kind);
   selected = j;
-  showDeck();
+  updateDeck(j);
   if (mode && power(cards[j])) deploy(null);
   drawNeeded = true;
 }
@@ -714,7 +772,7 @@ async function pump() {
       }
     }
     if (cmd.length) {
-      showDeck();
+      updateDeck();
       coaching();
       if (mode == 2) steps();
     }

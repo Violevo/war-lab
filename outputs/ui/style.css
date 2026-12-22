@@ -752,6 +752,49 @@ nav svg {
 #deck button:focus-visible {
   outline: 3px solid #97f6ff;
 }
+@media (prefers-reduced-motion: no-preference) {
+  #deck button {
+    transition:
+      translate 180ms cubic-bezier(0.2, 1.55, 0.4, 1),
+      scale 140ms ease-out,
+      opacity 220ms,
+      filter 160ms,
+      box-shadow 160ms;
+  }
+  #deck button:is(:hover, :focus-visible):enabled:not(.on) {
+    translate: 0 -3px;
+  }
+  #deck button.on:enabled::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 28%,
+      #fff8 47%,
+      transparent 63%
+    );
+    animation: card-glint 350ms ease-out both;
+  }
+  @keyframes card-glint {
+    from {
+      translate: -110% 0;
+    }
+    to {
+      translate: 110% 0;
+    }
+  }
+  #deck .power:enabled::after {
+    animation: ability-ready 520ms ease-out;
+  }
+  @keyframes ability-ready {
+    from {
+      box-shadow: inset 0 0 18px 7px #ffdb44;
+    }
+  }
+}
 #deck span {
   position: absolute;
   clip-path: inset(50%);

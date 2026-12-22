@@ -26,7 +26,7 @@ function viewer() {
   };
   const elements = {
     field,
-    deck: { style: { setProperty() {} } },
+    deck: { children: [], style: { setProperty() {} } },
     inspect: { focus() {} },
     scout: {
       append() {},
