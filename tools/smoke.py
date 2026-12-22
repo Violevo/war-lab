@@ -160,7 +160,14 @@ def browser_check():
         page.get_by_text("Temporary rehearsal", exact=True).first.wait_for()
         check_controls(page)
         page.get_by_role("button", name="Solo", exact=True).click()
-        page.locator("#deck button.hero").filter(has_text="Queen").first.click()
+        keys = page.locator("#deck kbd").all_text_contents()
+        if "".join(keys) != "12345ZQWERASDF":
+            raise RuntimeError(("Unexpected reference army shortcuts", keys))
+        for key in keys:
+            page.keyboard.press(key.lower())
+            if page.locator("#deck button.on kbd").inner_text() != key:
+                raise RuntimeError(f"Deployment shortcut {key} selected the wrong card")
+        page.keyboard.press("q")
         field = page.locator("#field")
         # The translucent card tray overlaps the bottom of the canvas.
         box = page.locator("section").bounding_box()
@@ -169,6 +176,9 @@ def browser_check():
             position={"x": box["width"] / 2 - 47 * 14 * scale, "y": box["height"] / 2}
         )
         page.locator("#steps .step").first.wait_for()
+        page.locator('#deck .hero_ability[aria-keyshortcuts="Q"]').wait_for()
+        page.keyboard.press("q")
+        page.locator("#steps .step").filter(has_text="Queen ability").first.wait_for()
         page.get_by_text("End attack", exact=True).click()
         page.get_by_text("Compare deployment logs").click()
         page.locator("td:nth-child(3)").filter(has_text="Queen").first.wait_for()
