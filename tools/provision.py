@@ -251,10 +251,21 @@ def art_ok():
         catalog = json.loads((folder / "levels.json").read_bytes())
         if not catalog.get("Wall"):
             return False
+        motion = json.loads((folder / "motion.json").read_bytes())
+        if not motion.get("sheets") or not motion.get("models"):
+            return False
+        if not complete(
+            folder,
+            [
+                *(sheet["image"] + ".webp" for sheet in motion["sheets"].values()),
+                *(f"model_{actor}.webp" for actor in motion["models"]),
+            ],
+        ):
+            return False
         return all(
             complete(folder, [asset + ".webp"])
             for group in catalog.values()
             for asset in group.values()
         )
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError, KeyError, TypeError):
         return False

@@ -76,6 +76,20 @@ class ProvisionTests(unittest.TestCase):
         self.assertFalse(dep.art_ok())
         (art / "levels.json").write_text(json.dumps({"Wall": {"15": "missing"}}))
         self.assertFalse(dep.art_ok())
+        (art / "missing.webp").write_bytes(b"wall")
+        (art / "motion.json").write_text(
+            json.dumps(
+                {
+                    "sheets": {"walk": {"image": "motion_1"}},
+                    "models": [28000001],
+                }
+            )
+        )
+        self.assertFalse(dep.art_ok())
+        (art / "motion_1.webp").write_bytes(b"walk")
+        self.assertFalse(dep.art_ok())
+        (art / "model_28000001.webp").write_bytes(b"model")
+        self.assertTrue(dep.art_ok())
 
     def test_managed_tool_corruption_is_detected(self):
         path = self.root / "sdk/platform-tools"
