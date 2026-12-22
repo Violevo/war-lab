@@ -123,6 +123,49 @@ function where(a) {
     : (Math.round((Math.atan2(x, -y) * 6) / Math.PI + 12) % 12 || 12) +
         " o’clock";
 }
+// Immediate visual feedback, independent of audio availability and battle time.
+function animateUI(element, frames, duration = 200, delay = 0) {
+  if (
+    !element?.animate ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
+  for (const animation of element.getAnimations())
+    if (animation.id === "interaction") animation.cancel();
+  element.animate(frames, {
+    id: "interaction",
+    duration,
+    delay,
+    fill: "backwards",
+    easing: "ease-out",
+  });
+}
+function bindMotion(doc) {
+  if (doc !== document) doc.head.append($("controlMotion").cloneNode(true));
+  const pop = (el) =>
+    animateUI(el, [
+      { transform: "scale(.93)" },
+      { transform: "scale(1.04)", offset: 0.52 },
+      { transform: "scale(1)" },
+    ]);
+  doc.addEventListener(
+    "click",
+    (event) => {
+      const el = event.target.closest(
+        "button:enabled, .inventoryItem, summary, #ref",
+      );
+      if (el && !el.closest("#deck")) pop(el);
+    },
+    true,
+  );
+  doc.addEventListener(
+    "change",
+    (event) => {
+      if (event.target.matches("input, select, textarea")) pop(event.target);
+    },
+    true,
+  );
+}
 function modalBox(title, body, wide = false) {
   modal.style.width = wide ? "97vw" : "";
   modal.innerHTML =
@@ -734,6 +777,7 @@ function end() {
   review();
 }
 async function init() {
+  bindMotion(document);
   sound.init();
   loadScenery();
   [levelArt, referenceLevels, baseArt, motionArt, portraits] =
