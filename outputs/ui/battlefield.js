@@ -1025,6 +1025,7 @@ function setGrid(enabled) {
 }
 $("range").onclick = () => setGrid(!grid);
 window.onkeydown = (e) => {
+  if (e.target.id === "speaker" || e.target.closest?.("#soundPanel")) return;
   if (scout.open || editingLevels || modal.open || e.target === $("inspect"))
     return;
   if (e.key == " " && mode != 2) {

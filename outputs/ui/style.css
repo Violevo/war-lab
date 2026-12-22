@@ -394,6 +394,36 @@ nav svg {
   margin: auto;
   filter: drop-shadow(0 1px white);
 }
+#speaker:not(.muted) g path:last-child,
+#speaker.muted g path:first-child {
+  display: none;
+}
+#soundPanel {
+  inset: auto;
+  margin: 0;
+  padding: 12px 15px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--edge);
+  font: 18px var(--display);
+}
+#volumeValue {
+  float: right;
+}
+#volume {
+  width: 140px;
+  padding: 0;
+  accent-color: #658f0b;
+  box-shadow: none;
+  cursor: pointer;
+}
+#mute {
+  width: 82px;
+  margin-top: 6px;
+  padding-inline: 4px;
+}
 #fit {
   width: 69px;
 }

@@ -160,6 +160,7 @@ function showDeck() {
 }
 function choose(j) {
   if (busy || finished || !cards[j]?.count) return;
+  sound.play(cards[j].kind === "spell" ? "spell_ui_select_01" : "troop_ui_select_01");
   selected = j;
   showDeck();
   if (mode && power(cards[j])) deploy(null);
@@ -668,6 +669,7 @@ function end() {
   review();
 }
 async function init() {
+  sound.init();
   loadScenery();
   [levelArt, referenceLevels, baseArt, motionArt] = await Promise.all([
     api("/art/levels.json"),
@@ -698,3 +700,91 @@ async function init() {
   await prepare();
 }
 window.addEventListener("DOMContentLoaded", init);
+
+// Keep audio independent of the worker clock and saved battle configuration.
+const sound = (() => {
+  const clips = new Map(), voices = new Set(), lastPlayed = new Map();
+  let context, master, volume, previous = 45;
+
+  function play(name, gain = 0.65, interval = 65, group = name) {
+    if (!volume || document.hidden || context?.state !== "running") return;
+    const buffer = clips.get(name);
+    const now = context.currentTime;
+    if (!buffer || now - lastPlayed.get(group) < interval / 1000) return;
+    if (voices.size >= 12 && gain < 0.5) return;
+    if (voices.size >= 18) voices.values().next().value.stop();
+    lastPlayed.set(group, now);
+    const source = context.createBufferSource();
+    const level = context.createGain();
+    source.buffer = buffer;
+    level.gain.value = gain;
+    source.connect(level).connect(master);
+    voices.add(source);
+    source.onended = () => voices.delete(source);
+    source.start();
+  }
+
+  function stop() {
+    for (const voice of voices) voice.stop();
+    voices.clear();
+    lastPlayed.clear();
+  }
+
+  function setVolume(value) {
+    volume = Math.min(100, Math.max(0, value));
+    if (volume) previous = volume;
+    else stop();
+    $("volume").value = volume;
+    $("volumeValue").value = volume + "%";
+    $("mute").textContent = volume ? "Mute" : "Unmute";
+    $("speaker").classList.toggle("muted", !volume);
+    if (master) master.gain.setTargetAtTime(volume / 100, context.currentTime, 0.012);
+    localStorage.warVolume = volume;
+    localStorage.warPreviousVolume = previous;
+  }
+
+  function init() {
+    const panel = $("soundPanel");
+    previous = Number(localStorage.warPreviousVolume) || 45;
+    setVolume(Number(localStorage.warVolume ?? 45));
+    function position() {
+      const rect = $("speaker").getBoundingClientRect();
+      panel.style.left = Math.max(5, Math.min(innerWidth - 267, rect.left - 12)) + "px";
+      panel.style.bottom = innerHeight - rect.top + 8 + "px";
+    }
+    panel.addEventListener("beforetoggle", position);
+    window.addEventListener("resize", position);
+    $("volume").oninput = (event) => setVolume(event.target.valueAsNumber);
+    $("volume").onchange = () => play("button_click");
+    $("mute").onclick = () => setVolume(volume ? 0 : previous);
+
+    if (!window.AudioContext) return;
+    const bank = api("/art/sounds.json").catch(() => ({}));
+    function unlock() {
+      if (!context) {
+        context = new AudioContext();
+        master = context.createGain();
+        master.gain.value = volume / 100;
+        master.connect(context.createDynamicsCompressor()).connect(context.destination);
+        bank.then((data) => Promise.allSettled(
+          Object.entries(data).map(async ([name, encoded]) => {
+            const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+            clips.set(name, await context.decodeAudioData(bytes.buffer));
+          }),
+        ));
+      }
+      if (context.state === "suspended") context.resume().catch(() => {});
+    }
+    document.addEventListener("pointerdown", unlock, true);
+    document.addEventListener("keydown", unlock, true);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target.closest("button") && !event.target.closest("#deck"))
+        play("button_click");
+    }, true);
+  }
+
+  return { init, play, stop };
+})();
