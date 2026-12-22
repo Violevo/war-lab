@@ -26,6 +26,7 @@ def main():
         "icons",
         "pose",
         "motion",
+        "effects",
     ):
         subprocess.run(
             [sys.executable, "-X", "utf8", f"work/{stage}.py"], cwd=ROOT, check=True

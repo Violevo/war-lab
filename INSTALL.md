@@ -134,6 +134,13 @@ To update the Army setup screen on an existing installation, run
 matching local package and game database. New installs include these portraits.
 Keep the WebP files and `work/sprites/loadout.json` private.
 
+### Battle effects
+
+New artwork builds include the battle effects atlas. On an existing installation,
+run `./work/python/python.exe work/effects.py` from the root using the matching
+local package and refresh between battles. Keep `work/sprites/effects.webp` and
+`work/sprites/effects.json` private. The viewer also works without the atlas.
+
 ### Updating troop artwork
 
 Fresh builds include the motion sheets. On an existing installation with the
