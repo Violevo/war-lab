@@ -2,6 +2,7 @@
 
 import csv
 import json
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from artwork import Renderer, exports, load, names
@@ -43,8 +44,11 @@ def sheet(renderer, symbols, poses, key):
     result = {"image": key, "clips": clips}
     for action, spec in poses.items():
         name = spec["ExportName"]
+        # Retain the cardinal and diagonal bearings for nine-view machines.
+        count = int(spec.get("DirectionCount") or 3)
+        bearings = range(1, count + 1, 2 if count == 9 else 1)
         keys = (
-            [name + "_" + str(i) for i in (1, 2, 3)]
+            [name + "_" + str(i) for i in bearings]
             if spec.get("HasDirections") == "TRUE"
             else [name]
         )
@@ -90,7 +94,7 @@ def sheet(renderer, symbols, poses, key):
     width = bottom = 0
     cells.sort(key=lambda item: -item[0][3])
     for cell, image in cells:
-        if x + image.width + 2 > 2048:
+        if x + image.width + 2 > 4096:
             x, y = 2, bottom + 2
         cell[:2] = x, y
         x += image.width + 4
@@ -103,6 +107,17 @@ def sheet(renderer, symbols, poses, key):
     return result
 
 
+def build_source(job):
+    src, variants = job
+    doc = load(Path(src).stem)
+    renderer, symbols = Renderer(doc), exports(doc)
+    result = {}
+    for animation, (poses, key) in variants.items():
+        result[animation] = sheet(renderer, symbols, poses, key)
+    print(src, len(result), flush=True)
+    return result
+
+
 def build():
     catalogue = build_battle_catalogue()
     sets = animations()
@@ -110,7 +125,8 @@ def build():
     sources = shot_sources()
     roster = {int(p.stem) for p in OUT.glob("4*.webp") if p.stem.isdigit()}
     roster.update(sources["summons"].values())
-    previous = None
+    jobs = {}
+    scheduled = set()
     for group in _groups(DECODED, "characters"):
         actor = int(group[0].get("GlobalID") or 0)
         if actor not in roster:
@@ -120,17 +136,23 @@ def build():
             animation = row["Animation"]
             poses = sets.get(animation, {})
             src = poses.get("walk", poses.get("idle", {})).get("SWF")
-            if src in names and animation not in sheets:
-                if src != previous:
-                    doc = load(Path(src).stem)
-                    renderer, symbols = Renderer(doc), exports(doc)
-                    previous = src
+            if src in names and animation not in scheduled:
                 key = f"motion_{actor}_{len(levels) + 1}"
-                sheets[animation] = sheet(renderer, symbols, poses, key)
-            levels.append(animation if sheets.get(animation) else None)
+                jobs.setdefault(src, {})[animation] = (poses, key)
+                scheduled.add(animation)
+            levels.append(animation if animation in scheduled else None)
         if any(levels):
-            actors[actor] = dict(catalogue["actors"][actor], levels=levels)
-        print(actor, sum(bool(v) for v in levels), "of", len(levels), flush=True)
+            actors[actor] = dict(
+                catalogue["actors"][actor],
+                levels=levels,
+                mobileAttack=group[0].get("CanAttackWhileMoving") == "TRUE",
+            )
+
+    # A worker owns a whole source file. Reuse its decoded textures for
+    # every level and keep peak atlas memory bounded on smaller machines.
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        for result in pool.map(build_source, jobs.items()):
+            sheets.update(result)
     for actor, info in catalogue["actors"].items():
         if info["kind"] in ("hero", "pet"):
             actors[actor] = info
