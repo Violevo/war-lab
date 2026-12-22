@@ -26,6 +26,7 @@ let animations = [],
   types,
   bmap,
   cat,
+  portraits = {},
   assets = {},
   units = {},
   cfg = JSON.parse(
@@ -161,6 +162,12 @@ function deploymentDeck(army) {
   return deck;
 }
 function showDeck() {
+  // On phones, start a second row at the heroes when both rows fit.
+  const split = cards.findIndex((a) => ["hero", "hero_ability", "spell"].includes(a.kind));
+  const tail = cards.length - split;
+  const rows = Math.min(split, tail) >= 4 && Math.max(split, tail) <= 8;
+  $("deck").style.setProperty("--army-row", rows ? split : 7);
+  $("deck").style.setProperty("--magic-row", rows ? tail : 7);
   $("deck").innerHTML = cards
     .map((a, j) => {
       const active = selected === j;
@@ -173,16 +180,18 @@ function showDeck() {
         .replace("Dragon Rider", "Rider")
         .replace("Baby Dragon", "Baby D.")
         .replace("Battle Blimp", "Blimp");
+      const pet = portraits[a.pet];
       const amount = power(a)
         ? "⚡"
-        : a.kind === "hero" && a.count
+        : (a.kind === "hero" || a.kind === "siege") && a.count
           ? ""
           : "x" + a.count;
       return `<button class="${a.kind}${active ? " on" : ""}${power(a) ? " power" : ""}"
       aria-pressed="${active}" aria-label="${name} · Level ${a.level} ${power(a) ? "Activate" : "× " + a.count}"
       ${a.key ? `aria-keyshortcuts="${a.key}"` : ""}
-      title="${name} · Level ${a.level}${a.key ? " · " + a.key : ""}" ${a.count ? "" : "disabled"} onclick="choose(${j})">
+      title="${name} · Level ${a.level}${a.pet ? " · " + esc(a.pet) : ""}${a.key ? " · " + a.key : ""}" ${a.count ? "" : "disabled"} onclick="choose(${j})">
       <img src="/art/i${unit(a).id}.webp" alt="" onerror="this.hidden=true;this.parentNode.classList.add('missing')">
+      ${pet ? `<img class="petBadge" alt="" src="/art/${esc(pet)}.webp" onerror="this.hidden=true">` : ""}
       <b>${amount}</b><i>${a.level}</i>${a.key ? `<kbd>${a.key}</kbd>` : ""}
       <span>${power(a) ? "Activate" : esc(shortName)}</span>
     </button>`;
@@ -708,12 +717,13 @@ function end() {
 async function init() {
   sound.init();
   loadScenery();
-  [levelArt, referenceLevels, baseArt, motionArt] = await Promise.all([
+  [levelArt, referenceLevels, baseArt, motionArt, portraits] = await Promise.all([
     api("/art/levels.json"),
     api("/reference-levels"),
     // Older installations can still display their original sprites.
     api("/art/base_view.json").catch(() => ({})),
     api("/art/motion.json").catch(() => ({})),
+    api("/art/loadout.json").catch(() => ({})),
   ]);
   if (!cfg.levels) cfg.levels = cfg.layout ? {} : referenceLevels;
 

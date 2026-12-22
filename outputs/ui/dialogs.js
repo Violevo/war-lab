@@ -52,10 +52,9 @@ function editor() {
   };
 }
 async function roster() {
-  const [savedArmies, ref, portraits] = await Promise.all([
+  const [savedArmies, ref] = await Promise.all([
     api("/api/army-library"),
     api("/reference-army"),
-    api("/art/loadout.json").catch(() => ({})),
   ]);
   let saved = savedArmies;
   if (cfg.armyName && cfg.army)

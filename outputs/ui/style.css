@@ -684,6 +684,25 @@ nav svg {
 #deck :is(.hero, .power, .siege) img {
   height: 100%;
 }
+#deck button img.petBadge {
+  inset: 4px auto auto 4px;
+  width: 36%;
+  height: auto;
+  aspect-ratio: 1;
+  background: linear-gradient(#d8cfe5, #746c91);
+  border: 1.5px solid #120e22;
+  border-radius: 23%;
+  box-shadow: 0 1px 1px #150912b3;
+}
+@container (min-width: 670px) {
+  #deck .troop + :is(.siege, .siege_release, .hero, .hero_ability),
+  #deck :not(.spell) + .spell {
+    margin-inline-start: 1cqw;
+  }
+  #deck :is(.siege, .siege_release) + :is(.hero, .hero_ability) {
+    margin-inline-start: 0.4cqw;
+  }
+}
 #deck b,
 #deck i,
 #deck kbd {
@@ -712,6 +731,8 @@ nav svg {
 #deck kbd {
   bottom: 2px;
   right: 4px;
+  font-size: clamp(14px, 1.7cqw, 22px);
+  text-shadow: 0 2px #000, 1px 0 #000;
 }
 #deck .power {
   box-shadow: 0 0 9px 3px #ffe330;
@@ -764,16 +785,21 @@ nav svg {
     row-gap: 6px;
   }
   #deck button {
-    min-width: calc((100% - 18px) / 7);
-    max-width: 14%;
+    --columns: var(--army-row);
+    min-width: calc((100% + 3px) / var(--columns) - 3px);
+    max-width: 18%;
     height: clamp(52px, 14.4cqw, 80px);
+  }
+  #deck :is(.hero, .hero_ability, .spell) {
+    --columns: var(--magic-row);
   }
   #deck button.on:enabled {
     translate: 0 -2px;
     outline-width: 2px;
   }
   #deck kbd {
-    display: none;
+    right: 2px;
+    font-size: 12px;
   }
 }
 
@@ -1166,6 +1192,10 @@ aside {
   }
   #deck button.on:enabled {
     translate: 0 -2px;
+  }
+  #deck kbd {
+    right: 1px;
+    font-size: 11px;
   }
   nav {
     bottom: 7px;
