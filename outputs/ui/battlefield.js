@@ -55,7 +55,7 @@ $("inspect").onclick = () => {
   const section = field.parentElement;
   const nav = $("inspect").parentElement;
   press = mouse = null;
-  grid = false;
+  setGrid(false);
   scout.append(field, nav);
   $("inspect").textContent = "Exit view";
   scout.onclose = () => {
@@ -63,7 +63,8 @@ $("inspect").onclick = () => {
     section.append(nav);
     $("inspect").textContent = "View base";
     press = mouse = null;
-    ({ z, ox, oy, grid } = camera);
+    ({ z, ox, oy } = camera);
+    setGrid(camera.grid);
     zoom(1);
     $("inspect").focus();
   };
@@ -635,6 +636,7 @@ function drawProjectiles(blend) {
   }
 }
 
+let lastScore;
 function draw(now) {
   let w = field.clientWidth,
     h = field.clientHeight,
@@ -841,8 +843,12 @@ function draw(now) {
       "#fff2",
     );
   $("clock").textContent = clock(Math.ceil((11250 - t) * 0.016));
-  $("score").innerHTML =
-    stars(state.stars || 0) + " &nbsp; " + (state.pct || 0) + "%";
+  const score = `${state.stars}:${state.pct}`;
+  if (lastScore !== score) {
+    $("score").innerHTML =
+      stars(state.stars || 0) + " " + (state.pct || 0) + "%";
+    lastScore = score;
+  }
 }
 field.onpointerdown = (e) => {
   field.setPointerCapture(e.pointerId);
@@ -900,10 +906,12 @@ setInterval(() => {
   if (press && !press.pan && cards[selected]?.kind == "troop" && !pending)
     deploy(press.p);
 }, 140);
-$("range").onclick = () => {
-  grid = !grid;
+function setGrid(enabled) {
+  grid = enabled;
+  $("range").ariaPressed = String(grid);
   drawNeeded = true;
-};
+}
+$("range").onclick = () => setGrid(!grid);
 window.onkeydown = (e) => {
   if (scout.open || editingLevels || modal.open || e.target === $("inspect"))
     return;

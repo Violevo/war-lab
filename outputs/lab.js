@@ -13,10 +13,13 @@ const esc = (s) =>
   clock = (t) =>
     Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0"),
   stars = (n) =>
-    '<span style="color:#ffc451">' +
-    "★".repeat(n) +
-    '</span><span style="color:#68606d">' +
-    "★".repeat(3 - n) +
+    `<span class="stars" role="img" aria-label="${n} of 3 stars">` +
+    [1, 2, 3]
+      .map(
+        (i) =>
+          `<svg aria-hidden="true" class="${i > n ? "empty" : ""}"><use href="#star"/></svg>`,
+      )
+      .join("") +
     "</span>";
 let animations = [],
   session,
@@ -134,6 +137,11 @@ function showDeck() {
         a.kind +
         (selected == j ? " on" : "") +
         (power(a) ? " power" : "") +
+        '" aria-pressed="' +
+        (selected === j) +
+        '" aria-label="' +
+        esc(label(a)) +
+        (power(a) ? " · Activate" : " × " + a.count) +
         '" title="' +
         esc(label(a)) +
         " · Level " +
@@ -144,9 +152,11 @@ function showDeck() {
         j +
         ')"><img src="/art/i' +
         unit(a).id +
-        '.webp" onerror="this.style.visibility=\'hidden\'"><b>' +
-        (power(a) ? "⚡" : "×" + a.count) +
-        "</b><span>" +
+        '.webp" alt="" onerror="this.style.visibility=\'hidden\'"><b>' +
+        (power(a) ? "⚡" : "x" + a.count) +
+        "</b><i>" +
+        a.level +
+        "</i><span>" +
         (power(a)
           ? "Activate"
           : esc(
@@ -156,6 +166,7 @@ function showDeck() {
                 .replace("Royal Champion", "Champion")
                 .replace("Dragon Duke", "Duke")
                 .replace("Dragon Rider", "Rider")
+                .replace("Baby Dragon", "Baby D.")
                 .replace("Battle Blimp", "Blimp"),
             )) +
         "</span></button>",
@@ -373,8 +384,10 @@ async function prepare(options = cfg) {
     buildingsById = new Map(layoutItems.map((i) => [500000000 + i.j, i]));
     for (const group of [session.composition.units, session.composition.sieges])
       for (const item of group || []) preloadMotion(item);
+    const hall = layoutItems.find((i) => i.key === "Town Hall");
     $("base").innerHTML =
-      "<b>" +
+      (hall ? `<img alt="" src="/art/${buildingKey(hall)}.webp">` : "") +
+      '<div><b class="outlined">' +
       esc(cfg.title) +
       "</b><br><small>TH" +
       session.th +
@@ -384,7 +397,7 @@ async function prepare(options = cfg) {
       layoutItems.filter(
         (i) => editable(i) && !cfg.confirmed?.includes(address(i)),
       ).length +
-      " estimated</small>";
+      " estimated</small></div>";
     resetView();
     results = session.plans;
     rank = Math.max(

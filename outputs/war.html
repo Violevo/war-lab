@@ -26,6 +26,17 @@
           />
         </g>
       </defs>
+      <symbol id="star" viewBox="0 0 40 40">
+        <path
+          fill="url(#gold)"
+          stroke="#372116"
+          stroke-linejoin="round"
+          stroke-width="2.5"
+          d="M20 2 26 13 39 15 29 24 32 37 20 31 8 37 11 24 1 15 14 13Z"
+        />
+        <path fill="#fff9c8" d="M20 6 20 20 6 16 16 15Z" />
+        <path fill="#da6b07" d="M20 20 29 33 20 28Z" />
+      </symbol>
       <symbol id="swords" viewBox="0 0 48 48">
         <use href="#blade" />
         <use href="#blade" transform="translate(48) scale(-1 1)" />
@@ -178,19 +189,39 @@
         <section>
           <canvas id="field"></canvas>
           <div class="hud" id="base"></div>
-          <div class="hud right row">
-            <span id="clock">3:00</span><span id="score"></span>
+          <div class="hud right row outlined">
+            <span class="row"
+              ><svg aria-hidden="true"><use href="#glass" /></svg
+              ><span id="clock">3:00</span></span
+            >
+            <span id="score"></span>
           </div>
-          <nav>
-            <button id="inspect" hidden>View base</button>
-            <button id="range" title="Show grid">◎</button
-            ><button onclick="zoom(.8)">−</button
-            ><button id="fit" onclick="resetView()">100%</button
-            ><button onclick="zoom(1.25)">+</button>
+          <nav aria-label="Battlefield view">
+            <button id="inspect" class="blue" hidden>View base</button>
+            <button
+              id="range"
+              title="Toggle grid"
+              aria-label="Grid"
+              aria-pressed="false"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path
+                  d="M2 2H22V22H2Z M9 2V22M15 2V22M2 9H22M2 15H22"
+                  stroke="#413123"
+                  stroke-width="2"
+                  fill="none"
+                />
+              </svg>
+            </button>
+            <button onclick="zoom(.8)" aria-label="Zoom out">−</button>
+            <button id="fit" onclick="resetView()" title="Reset view">
+              100%
+            </button>
+            <button onclick="zoom(1.25)" aria-label="Zoom in">+</button>
           </nav>
-          <div class="hud" id="toast"></div>
+          <div class="hud" role="status" id="toast"></div>
         </section>
-        <footer id="deck"></footer>
+        <footer id="deck" class="timber" aria-label="Deployment cards"></footer>
       </article>
       <aside>
         <div class="row">
