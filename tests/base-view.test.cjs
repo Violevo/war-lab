@@ -253,3 +253,58 @@ test("odd single-tick updates preserve native shots without replaying a launch",
   run("step(6)");
   assert.equal(run("state.shots.length + state.beams.length"), 0);
 });
+
+test("audio throttles waves, skips repeated state and respects mute", async () => {
+  const { run, elements } = viewer();
+  await run(`(async () => {
+    const handlers = {};
+    document.addEventListener = (name, fn) => handlers[name] = fn;
+    $("soundPanel").addEventListener = () => {};
+    $("speaker").classList = { toggle() {} };
+    const names = ["dragon_deploy_01", "freeze_spell_01", "cannon_fire_01",
+      "building_destroyed_01", "clash_get_first_star_01"];
+    globalThis.api = async () => Object.fromEntries(names.map((n,i) => [n,i]));
+    globalThis.atob = (i) => String.fromCharCode(i);
+    globalThis.OfflineAudioContext = class {
+      async decodeAudioData(bytes) { return names[new Uint8Array(bytes)[0]]; }
+    };
+    globalThis.played = [];
+    const node = { connect(next) { return next; }, gain: { setTargetAtTime() {} } };
+    window.AudioContext = globalThis.AudioContext = class {
+      currentTime = 1;
+      createGain() { return node; }
+      createDynamicsCompressor() { return node; }
+      createBufferSource() {
+        return { ...node, start() { played.push(this.buffer); }, stop() {} };
+      }
+    };
+    sound.init();
+    handlers.pointerdown();
+    await Promise.resolve();
+    await Promise.resolve();
+    units[1] = { name: "Dragon" };
+    units[2] = { name: "Freeze" };
+    sound.deploy({ kind:"troop", source_id:1 });
+    sound.deploy({ kind:"troop", source_id:1 });
+    sound.deploy({ kind:"spell", source_id:2 });
+    globalThis.performance = { now:()=>100 };
+    motionArt.projectiles = { 6:{family:"cannon"} };
+    layoutItems[0].key = "Cannon";
+    layoutItems[0].j = 0;
+    state = { t:0, stars:0, shots:[] };
+    playing = true;
+    for (const t of [2,3,4]) {
+      sound.stop(); // Clear cooldowns to expose accidental duplicate triggers.
+      applyState({ t, shots:t===3?[]:[[1,6,0,0]], stars:1, hp:[[0,0,10]], actors:[] });
+    }
+    $("mute").onclick();
+    sound.deploy({ kind:"troop", source_id:1 });
+  })()`);
+  assert.deepEqual(Array.from(run("played")), [
+    "dragon_deploy_01", "freeze_spell_01", "clash_get_first_star_01",
+    "cannon_fire_01", "building_destroyed_01",
+  ]);
+  assert.equal(elements.volume.value, 0);
+  elements.mute.onclick();
+  assert.equal(elements.volume.value, 45);
+});

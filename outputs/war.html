@@ -252,14 +252,14 @@
               100%
             </button>
             <button onclick="zoom(1.25)" aria-label="Zoom in">+</button>
-          </nav>
-          <div id="soundPanel" popover>
-            <label for="volume">Volume <output for="volume" id="volumeValue"></output></label>
-            <div class="row">
-              <input id="volume" type="range" min="0" max="100" value="45" />
-              <button id="mute">Mute</button>
+            <div id="soundPanel" popover>
+              <label for="volume">Volume <output for="volume" id="volumeValue"></output></label>
+              <div class="row">
+                <input id="volume" type="range" min="0" max="100" value="45" />
+                <button id="mute">Mute</button>
+              </div>
             </div>
-          </div>
+          </nav>
           <div class="hud" role="status" id="toast"></div>
           <button
             id="reopen"

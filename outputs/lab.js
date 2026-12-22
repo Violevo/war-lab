@@ -720,14 +720,14 @@ const sound = (() => {
   const clips = new Map(), voices = new Set(), lastPlayed = new Map();
   let context, master, volume, previous = 45;
 
-  function play(name, gain = 0.65, interval = 65, group = name) {
-    if (!volume || document.hidden || context?.state !== "running") return;
+  function play(name, gain = 0.65, interval = 65) {
+    if (!volume || document.hidden || !context) return;
     const buffer = clips.get(name);
     const now = context.currentTime;
-    if (!buffer || now - lastPlayed.get(group) < interval / 1000) return;
+    if (!buffer || now - lastPlayed.get(name) < interval / 1000) return;
     if (voices.size >= 12 && gain < 0.5) return;
     if (voices.size >= 18) voices.values().next().value.stop();
-    lastPlayed.set(group, now);
+    lastPlayed.set(name, now);
     const source = context.createBufferSource();
     const level = context.createGain();
     source.buffer = buffer;
@@ -757,13 +757,26 @@ const sound = (() => {
     localStorage.warPreviousVolume = previous;
   }
 
+  async function preload() {
+    // Decode before the first click, without opening an audio output device.
+    const bank = await api("/art/sounds.json");
+    const decoder = new OfflineAudioContext(1, 1, 44100);
+    await Promise.allSettled(
+      Object.entries(bank).map(async ([name, encoded]) => {
+        const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+        clips.set(name, await decoder.decodeAudioData(bytes.buffer));
+      }),
+    );
+    if (!clips.size) throw Error("No playable clips");
+  }
+
   function init() {
     const panel = $("soundPanel");
     previous = Number(localStorage.warPreviousVolume) || 45;
     setVolume(Number(localStorage.warVolume ?? 45));
     function position() {
       const rect = $("speaker").getBoundingClientRect();
-      panel.style.left = Math.max(5, Math.min(innerWidth - 267, rect.left - 12)) + "px";
+      panel.style.left = Math.max(5, Math.min(innerWidth - 280, rect.left - 12)) + "px";
       panel.style.bottom = innerHeight - rect.top + 8 + "px";
     }
     panel.addEventListener("beforetoggle", position);
@@ -772,20 +785,20 @@ const sound = (() => {
     $("volume").onchange = () => play("button_click");
     $("mute").onclick = () => setVolume(volume ? 0 : previous);
 
-    if (!window.AudioContext) return;
-    const bank = api("/art/sounds.json").catch(() => ({}));
+    if (!window.AudioContext) {
+      $("speaker").hidden = true;
+      return;
+    }
+    preload().catch(() => {
+      $("speaker").disabled = true;
+      $("speaker").title = "Audio unavailable. See Practice audio in INSTALL.md";
+    });
     function unlock() {
       if (!context) {
         context = new AudioContext();
         master = context.createGain();
         master.gain.value = volume / 100;
         master.connect(context.createDynamicsCompressor()).connect(context.destination);
-        bank.then((data) => Promise.allSettled(
-          Object.entries(data).map(async ([name, encoded]) => {
-            const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-            clips.set(name, await context.decodeAudioData(bytes.buffer));
-          }),
-        ));
       }
       if (context.state === "suspended") context.resume().catch(() => {});
     }
