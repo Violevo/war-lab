@@ -1404,14 +1404,14 @@ iframe {
   transform: scale(1.65);
 }
 .portrait img[src$="_small.webp"] {
-  width: 335%;
+  width: 358%;
   height: auto;
-  top: -9%;
-  left: -120%;
+  top: -15%;
+  left: -114%;
   transform: none;
 }
 .portrait img[src$="gw_small.webp"] {
-  left: -93%;
+  left: -92%;
 }
 .portrait b {
   position: absolute;
