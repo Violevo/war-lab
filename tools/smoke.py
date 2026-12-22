@@ -94,6 +94,38 @@ def exercise():
     )
 
 
+def check_controls(page):
+    """Check the sample army at common phone, tablet and desktop sizes."""
+    page.evaluate("document.fonts.ready")
+    for width, height in [(390, 844), (844, 390), (768, 1024), (1440, 900)]:
+        page.set_viewport_size({"width": width, "height": height})
+        overflow = page.locator(
+            "body, header, main, #deck, aside, #action"
+        ).evaluate_all(
+            """els => els.filter(e => e.scrollWidth > e.clientWidth + 1)
+                          .map(e => e.id || e.tagName)"""
+        )
+        field = page.locator("#field").bounding_box()
+        if overflow or not field or min(field["width"], field["height"]) < 250:
+            raise RuntimeError((width, height, overflow, field))
+
+    grid = page.get_by_role("button", name="Grid", exact=True)
+    grid.click()
+    page.get_by_role("button", name="View base").click()
+    page.locator('#scout #range[aria-pressed="false"]').wait_for()
+    page.get_by_role("button", name="Exit view").click()
+    page.locator('section #range[aria-pressed="true"]').wait_for()
+    grid.click()
+    page.get_by_role("button", name="Army", exact=True).click()
+    page.locator("#details .squad img").first.wait_for()
+    page.get_by_role("button", name="Close", exact=True).click()
+    page.get_by_role("button", name="Levels", exact=True).click()
+    page.get_by_role("button", name="All of type").click()
+    if page.locator('#lvList [aria-pressed="true"]').count() < 2:
+        raise RuntimeError("Bulk wall selection missing")
+    page.get_by_role("button", name="Cancel", exact=True).click()
+
+
 def browser_check():
     """Optional development test in a fresh, disposable browser context."""
     from playwright.sync_api import sync_playwright
@@ -106,6 +138,7 @@ def browser_check():
         page.set_default_timeout(15000)
         page.goto(launch.URL)
         page.get_by_text("Temporary rehearsal", exact=True).first.wait_for()
+        check_controls(page)
         page.get_by_role("button", name="Solo", exact=True).click()
         page.locator("#deck button.hero").filter(has_text="Queen").first.click()
         field = page.locator("#field")
