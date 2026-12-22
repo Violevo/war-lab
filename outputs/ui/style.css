@@ -1557,6 +1557,16 @@ iframe {
   position: static;
   text-align: center;
 }
+/* Older installs may have only the deployment card artwork. */
+.gear:not(:has(img:not([hidden]))) {
+  flex-direction: column;
+}
+.gear:not(:has(img:not([hidden]))) .equipment {
+  flex: auto;
+  padding-top: 5px;
+  min-height: 55px;
+  background: #463486;
+}
 #apply {
   display: flex;
   align-items: center;
