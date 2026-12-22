@@ -16,8 +16,8 @@ W = Path(__file__).resolve().parent
 
 def ready():
     try:
-        with urllib.request.urlopen(URL, timeout=2) as response:
-            return b"<title>War Lab" in response.read(500)
+        with urllib.request.urlopen(URL, timeout=5) as response:
+            return b"<title>War Lab" in response.read(65536)
     except OSError:
         return False
 
@@ -47,7 +47,9 @@ def cleanup():
 def running(*command):
     for port in (WEB, ADB, EMULATOR, EMULATOR + 1):
         if occupied(port):
-            raise RuntimeError(f"Port {port} in use. Check this profile before launching.")
+            raise RuntimeError(
+                f"Port {port} in use. Check this profile before launching."
+            )
     with open(W / "launch.log", "w", encoding="utf8") as log:
         server = subprocess.Popen(
             [sys.executable, "-u", *(command or (W / "lab.py",))],
@@ -63,10 +65,12 @@ def running(*command):
                 time.sleep(1)
             yield server
         finally:
-            if server.poll() is None:
-                server.terminate()
-                server.wait(timeout=15)
-            cleanup()
+            try:
+                if server.poll() is None:
+                    server.terminate()
+                    server.wait(timeout=15)
+            finally:
+                cleanup()
 
 
 def main():

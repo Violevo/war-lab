@@ -69,10 +69,9 @@ def listing(kind, setup_key=None):
             args.append(setup_key)
         return [
             (k, json.loads(v))
-            for k, v in db.execute(
-                query + " ORDER BY rowid DESC", args
-            )
+            for k, v in db.execute(query + " ORDER BY rowid DESC", args)
         ]
+
 
 def backup(daily=False):
     if not DB.exists():
@@ -90,7 +89,9 @@ def backup(daily=False):
             closing(sqlite3.connect(path)) as dest,
         ):
             source.backup(dest)
-            require(dest.execute("PRAGMA quick_check").fetchone() == ("ok",), "Bad copy")
+            require(
+                dest.execute("PRAGMA quick_check").fetchone() == ("ok",), "Bad copy"
+            )
         path.rename(target)
     return target
 
@@ -105,10 +106,14 @@ def restore(path):
         require(src.execute("PRAGMA quick_check").fetchone() == ("ok",), "Bad backup")
         require(src.execute("PRAGMA user_version").fetchone()[0] <= 1, "Newer backup")
         initialize(dest)
-        for key, kind, data in src.execute("SELECT id,kind,data FROM records ORDER BY rowid"):
+        for key, kind, data in src.execute(
+            "SELECT id,kind,data FROM records ORDER BY rowid"
+        ):
             require(kind in ("setup", "run", "plan"), "Unknown record type")
             require(identity([kind, json.loads(data)]) == key, "Record ID mismatch")
-            dest.execute("INSERT OR IGNORE INTO records VALUES(?,?,?)", (key, kind, data))
+            dest.execute(
+                "INSERT OR IGNORE INTO records VALUES(?,?,?)", (key, kind, data)
+            )
         return dest.total_changes
 
 

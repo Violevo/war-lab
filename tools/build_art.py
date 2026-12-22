@@ -12,11 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     game = json.loads((ROOT / "game.json").read_text())
     with (ROOT / "work/Clash.apk").open("rb") as apk:
-        if (
-            hashlib.file_digest(apk, "sha256").hexdigest()
-            != game["sha256"]
-        ):
-            raise SystemExit(f"Expected the matching universal {game['version']} package")
+        if hashlib.file_digest(apk, "sha256").hexdigest() != game["sha256"]:
+            raise SystemExit(
+                f"Expected the matching universal {game['version']} package"
+            )
     for stage in ("make", "levels", "clips", "extend", "more", "icons", "pose"):
         subprocess.run(
             [sys.executable, "-X", "utf8", f"work/{stage}.py"], cwd=ROOT, check=True

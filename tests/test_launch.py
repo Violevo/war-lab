@@ -12,12 +12,17 @@ class LaunchTests(unittest.TestCase):
     def test_origin(self):
         host = f"127.0.0.1:{instance.WEB}"
         self.assertTrue(instance.local_request({"Host": host}))
-        self.assertTrue(instance.local_request({"Host": host, "Origin": "http://" + host}))
+        self.assertTrue(
+            instance.local_request({"Host": host, "Origin": "http://" + host})
+        )
         self.assertFalse(instance.local_request({"Host": host, "Origin": "null"}))
         self.assertFalse(instance.local_request({"Host": "other"}))
 
     def test_occupied_profile(self):
-        with patch.object(launch, "occupied", return_value=True), self.assertRaises(RuntimeError):
+        with (
+            patch.object(launch, "occupied", return_value=True),
+            self.assertRaises(RuntimeError),
+        ):
             with launch.running():
                 self.fail()
 

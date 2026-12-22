@@ -1,10 +1,10 @@
 import sqlite3
 import sys
 import unittest
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from contextlib import closing
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "work"))
 import records
@@ -19,7 +19,9 @@ class Storage(unittest.TestCase):
         with closing(sqlite3.connect(self.path)) as db:
             db.execute("create table records(id text primary key,kind text,data text)")
             key = records.identity(["plan", {"key": "a"}])
-            db.execute("insert into records values(?,?,?)", (key, "plan", '{"key":"a"}'))
+            db.execute(
+                "insert into records values(?,?,?)", (key, "plan", '{"key":"a"}')
+            )
             db.commit()
         snapshot = records.backup(True)
         records.save("plan", {"key": "b"})
