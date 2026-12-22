@@ -7,65 +7,215 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="stylesheet" href="/ui/style.css" />
   </head>
-  <header>
-    <svg width="34" height="39" viewBox="0 0 34 39">
-      <path fill="#adfa67" d="M1 2H33V20Q32 30 17 38Q2 30 1 20Z" />
-      <path
-        fill="#10151c"
-        d="M5 9H10L13 21L17 12L21 21L24 9H29L24 25L20 28L17 21L14 28L10 25Z"
-      /></svg
-    ><strong>WAR <em>LAB</em></strong
-    ><small> / &nbsp; War practice</small><span class="sp"></span
-    ><button onclick="library()">Import base</button
-    ><button onclick="editor()">Base editor</button
-    ><button onclick="levelMode()">Levels</button
-    ><button onclick="roster()">Army</button
-    ><button onclick="compare()">Plans</button
-    ><button onclick="historyView()">History</button
-    ><button onclick="help()">?</button>
-  </header>
-  <main>
-    <article>
-      <section>
-        <canvas id="field"></canvas>
-        <div class="hud" id="base"></div>
-        <div class="hud right row">
-          <span id="clock">3:00</span><span id="score"></span>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gold" x2="0" y2="1">
+          <stop stop-color="#fff9ac" />
+          <stop offset=".45" stop-color="#ffcf42" />
+          <stop offset=".5" stop-color="#ef8b16" />
+          <stop offset="1" stop-color="#ffc037" />
+        </linearGradient>
+        <g id="blade" stroke="#352119" stroke-width="2" stroke-linejoin="round">
+          <path fill="#dff6ff" d="M5 4 15 7 33 26 26 33 7 15Z" />
+          <path fill="#829ab4" stroke="none" d="M7 6 30 29 26 32 8 14Z" />
+          <path fill="#ad5430" d="m28 32 4-4 12 12-4 4z" />
+          <path
+            fill="url(#gold)"
+            d="m21 35 14-14 4 4-6 4-4 4-4 6zM39 45l-2-4 4-4 4 2-1 5z"
+          />
+        </g>
+      </defs>
+      <symbol id="swords" viewBox="0 0 48 48">
+        <use href="#blade" />
+        <use href="#blade" transform="translate(48) scale(-1 1)" />
+      </symbol>
+      <symbol id="crest" viewBox="0 0 64 60">
+        <use
+          href="#swords"
+          width="64"
+          height="60"
+          transform="translate(-6 -5) scale(1.18)"
+        />
+        <g stroke-linejoin="round">
+          <path
+            fill="url(#gold)"
+            stroke="#301607"
+            stroke-width="2.5"
+            d="M32 5Q44 10 55 10L53 34Q50 47 32 58Q14 47 11 34L9 10Q21 10 32 5Z"
+          />
+          <path
+            fill="#d62f1e"
+            stroke="#8f380b"
+            stroke-width="2"
+            d="M32 11 49 15 47 34Q44 43 32 51Q20 43 17 34L15 15Z"
+          />
+          <path fill="#991819" d="M32 12 48 16 46 34Q43 43 32 50Z" />
+          <path fill="#ff6650" d="M17 16 31 12 31 16 21 19 19 31Z" />
+          <path
+            fill="url(#gold)"
+            stroke="#671d0e"
+            stroke-width="1.4"
+            d="M20 22h6l2 9 4-11 4 11 2-9h6l-5 16-4 3-3-9-3 9-4-3Z"
+          />
+        </g>
+      </symbol>
+      <symbol id="map" viewBox="0 0 48 48">
+        <g stroke="#492011" stroke-width="2.5" stroke-linejoin="round">
+          <path
+            fill="#ffe698"
+            d="M6 10 18 5 31 11 42 6 46 37 32 43 18 37 3 42Z"
+          />
+          <path
+            fill="#a1ca45"
+            stroke="none"
+            d="M9 13 18 9 31 15 39 11 41 34 32 39 18 33 7 37Z"
+          />
+          <path
+            fill="#886220"
+            opacity=".38"
+            stroke="none"
+            d="M18 6 31 12 32 42 18 36Z"
+          />
+          <path
+            fill="none"
+            stroke-dasharray="4 3"
+            d="M10 30Q25 29 17 21T31 23"
+          />
+          <path stroke="#e33522" stroke-width="5" d="m28 18 10 11m0-11L28 29" />
+        </g>
+      </symbol>
+      <symbol id="hammer" viewBox="0 0 48 48">
+        <g stroke="#3c2115" stroke-width="2.5" stroke-linejoin="round">
+          <path fill="#c8722b" d="m5 36 22-21 7 6-21 24-8-2Z" />
+          <path fill="#ffbb65" stroke="none" d="m7 37 18-17 2 2-19 19Z" />
+          <path fill="#90a4b8" d="M12 13 23 2l22 21-11 12-6-6 2-3-8-8-3 2Z" />
+          <path
+            fill="#e5f6ff"
+            stroke="none"
+            d="m14 13 9-9 20 19-3 3-18-16-6 6Z"
+          />
+          <path fill="#627188" d="m28 29 11-11 6 5-11 12Z" />
+        </g>
+      </symbol>
+      <symbol id="ranks" viewBox="0 0 48 48">
+        <path
+          id="rank"
+          fill="url(#gold)"
+          stroke="#4e2d15"
+          stroke-width="2.5"
+          stroke-linejoin="round"
+          d="M6 16 24 4l18 12v12L24 16 6 28Z"
+        />
+        <use href="#rank" y="16" />
+      </symbol>
+      <symbol id="scroll" viewBox="0 0 48 48">
+        <g stroke="#4a2816" stroke-width="2.5" stroke-linejoin="round">
+          <path fill="#d58736" d="M10 4h30q7 0 5 10H10Z" />
+          <path fill="#ffe7a2" d="M9 4h31c-8 3 3 37-7 40H9Z" />
+          <path fill="#e6a24d" d="M4 35h24q-1 7 5 9H9q-7-1-5-9Z" />
+          <path stroke="#956231" d="M15 12h15M15 18h11M15 24h7" />
+          <path fill="#c7271b" d="m30 30-3 12 7-4 6 3-4-12Z" />
+          <circle cx="33" cy="27" r="7" fill="url(#gold)" />
+        </g>
+      </symbol>
+      <symbol id="glass" viewBox="0 0 48 48">
+        <g stroke="#422315" stroke-width="2.5" stroke-linejoin="round">
+          <path
+            fill="#b6e7fe"
+            d="M11 9h26q0 10-10 15 10 6 10 16H11q0-10 10-16Q11 19 11 9Z"
+          />
+          <path
+            fill="#ffa720"
+            stroke="none"
+            d="M15 15h18l-9 9zm0 23 9-10 9 10Z"
+          />
+          <path
+            stroke="white"
+            stroke-linecap="round"
+            d="m15 12 2 5m-2 18 2-4"
+          />
+          <path fill="url(#gold)" d="M7 3h34v7H7ZM7 38h34v7H7Z" />
+        </g>
+      </symbol>
+    </svg>
+    <header class="timber">
+      <strong
+        ><svg aria-hidden="true"><use href="#crest" /></svg>WAR
+        <em>LAB</em></strong
+      >
+      <div class="tools">
+        <button onclick="library()">
+          <svg aria-hidden="true"><use href="#map" /></svg>Import base
+        </button>
+        <button onclick="editor()">
+          <svg aria-hidden="true"><use href="#hammer" /></svg>Base editor
+        </button>
+        <button onclick="levelMode()">
+          <svg aria-hidden="true"><use href="#ranks" /></svg>Levels
+        </button>
+        <button onclick="roster()">
+          <svg aria-hidden="true"><use href="#swords" /></svg>Army
+        </button>
+        <button onclick="compare()">
+          <svg aria-hidden="true"><use href="#scroll" /></svg>Plans
+        </button>
+        <button onclick="historyView()">
+          <svg aria-hidden="true"><use href="#glass" /></svg>History
+        </button>
+      </div>
+      <button
+        class="help blue"
+        aria-label="Field manual"
+        title="Field manual"
+        onclick="help()"
+      >
+        ?
+      </button>
+    </header>
+    <main>
+      <article>
+        <section>
+          <canvas id="field"></canvas>
+          <div class="hud" id="base"></div>
+          <div class="hud right row">
+            <span id="clock">3:00</span><span id="score"></span>
+          </div>
+          <nav>
+            <button id="inspect" hidden>View base</button>
+            <button id="range" title="Show grid">◎</button
+            ><button onclick="zoom(.8)">−</button
+            ><button id="fit" onclick="resetView()">100%</button
+            ><button onclick="zoom(1.25)">+</button>
+          </nav>
+          <div class="hud" id="toast"></div>
+        </section>
+        <footer id="deck"></footer>
+      </article>
+      <aside>
+        <div class="row">
+          <h2>Attack plan</h2>
+          <div class="sp"></div>
+          <span id="nativeVersion" class="chip">Native</span>
         </div>
-        <nav>
-          <button id="inspect" hidden>View base</button>
-          <button id="range" title="Show grid">◎</button
-          ><button onclick="zoom(.8)">−</button
-          ><button id="fit" onclick="resetView()">100%</button
-          ><button onclick="zoom(1.25)">+</button>
-        </nav>
-        <div class="hud" id="toast"></div>
-      </section>
-      <footer id="deck"></footer>
-    </article>
-    <aside>
-      <div class="row">
-        <h2>Attack plan</h2>
-        <div class="sp"></div>
-        <span id="nativeVersion" class="chip">Native</span>
-      </div>
-      <div class="tabs" id="modes"></div>
-      <div id="result" class="card"></div>
-      <div class="row">
-        <span class="tag" id="label">DEPLOYMENT ORDER</span>
-        <div class="sp"></div>
-        <small id="count"></small>
-      </div>
-      <div id="steps"></div>
-      <div id="action"></div>
-      <small id="hint"></small>
-    </aside>
-  </main>
-  <dialog id="scout" aria-label="Base viewer"></dialog>
-  <dialog id="modal"></dialog>
-  <script src="/lab.js"></script>
-  <script src="/ui/review.js"></script>
-  <script src="/ui/battlefield.js"></script>
-  <script src="/ui/dialogs.js"></script>
-  <script src="/ui/levels.js"></script>
+        <div class="tabs" id="modes"></div>
+        <div id="result" class="card"></div>
+        <div class="row">
+          <span class="tag" id="label">DEPLOYMENT ORDER</span>
+          <div class="sp"></div>
+          <small id="count"></small>
+        </div>
+        <div id="steps"></div>
+        <div id="action"></div>
+        <small id="hint"></small>
+      </aside>
+    </main>
+    <dialog id="scout" aria-label="Base viewer"></dialog>
+    <dialog id="modal"></dialog>
+    <script src="/lab.js"></script>
+    <script src="/ui/review.js"></script>
+    <script src="/ui/battlefield.js"></script>
+    <script src="/ui/dialogs.js"></script>
+    <script src="/ui/levels.js"></script>
+  </body>
 </html>
