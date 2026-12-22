@@ -141,17 +141,31 @@ function spirit(type, t) {
   } else oval(18 + 4 * f, -35, 5, 6, "#96edff");
 }
 let baseArt = {};
-function drawBaseTerrain(terrain) {
+function drawBaseTerrain(terrain, w, h) {
   // The war background was exported at 68% of its original size. The
   // game projects one tile step to (28, 21), twice our canvas units.
   const unit = 0.5 / 0.68;
-  C.drawImage(
-    terrain,
-    -1809 / 2,
-    -1176 / 2,
-    terrain.naturalWidth * unit,
-    terrain.naturalHeight * unit,
-  );
+  // Extra-wide or tall windows can expose the finite image edges. Stretch
+  // only the outer cliffs and forest, never the field or its stone border.
+  function slices(start, pixels, margin, extent) {
+    const end = start + pixels * unit;
+    if (extent <= Math.min(-start, end))
+      return [[0, pixels, start, end - start]];
+    const first = (-margin - start) / unit;
+    const last = (margin - start) / unit;
+    const left = Math.min(start, -extent);
+    const right = Math.max(end, extent);
+    return [
+      [0, first, left, -margin - left],
+      [first, last - first, -margin, margin * 2],
+      [last, pixels - last, margin, right - margin],
+    ];
+  }
+  const columns = slices(-1809 / 2, terrain.naturalWidth, 660, w / (2 * scale));
+  const rows = slices(-1176 / 2, terrain.naturalHeight, 510, h / (2 * scale));
+  for (const [sx, sw, x, width] of columns)
+    for (const [sy, sh, y, height] of rows)
+      C.drawImage(terrain, sx, sy, sw, sh, x, y, width, height);
 }
 function drawBaseLayer(bounds, x, y, im = img(bounds.image)) {
   if (im.naturalWidth)
@@ -224,7 +238,7 @@ function draw(now) {
   C.scale(scale, scale);
   let terrain = img("terrain");
   if (terrain.naturalWidth) {
-    if (!live) drawBaseTerrain(terrain);
+    if (!live) drawBaseTerrain(terrain, w, h);
     else C.drawImage(terrain, -1030, -661, 2060, 1455);
   }
   if (grid) {
