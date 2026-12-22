@@ -979,7 +979,8 @@ field.onpointerdown = (e) => {
     const item = layoutItems.find(
       (i) => Math.abs(i.x - p.x) < i.n / 2 && Math.abs(i.y - p.y) < i.n / 2,
     );
-    sound.ui(item && editable(item) ? "pickup" : "blocked");
+    if (!item || !editable(item)) return blocked($("lvChoice"));
+    sound.ui("pickup");
     selectItem(item, e.shiftKey);
     return;
   }
@@ -991,7 +992,7 @@ field.onpointerdown = (e) => {
   };
   if (press.pan) sound.ui("pan");
   else if (!cards[selected]?.count || power(cards[selected]))
-    sound.ui("blocked");
+    blocked($("deck").children[selected]);
   else {
     deploy(p);
     if (cards[selected]?.kind == "spell") press = null;

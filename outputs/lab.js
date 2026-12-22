@@ -140,6 +140,17 @@ function animateUI(element, frames, duration = 200, delay = 0) {
     easing: "ease-out",
   });
 }
+function shake(el) {
+  animateUI(
+    el,
+    [0, -4, 3, -2, 0].map((x) => ({ translate: x + "px 0" })),
+    210,
+  );
+}
+function blocked(el) {
+  sound.ui("blocked");
+  shake(el);
+}
 function bindMotion(doc) {
   if (doc !== document) doc.head.append($("controlMotion").cloneNode(true));
   const pop = (el) =>
@@ -148,6 +159,14 @@ function bindMotion(doc) {
       { transform: "scale(1.04)", offset: 0.52 },
       { transform: "scale(1)" },
     ]);
+  doc.addEventListener("layout-cue", (event) => {
+    if (event.detail === "blocked") shake(doc.getElementById("msg"));
+    else if (["wall", "erase", "place"].includes(event.detail))
+      pop(doc.getElementById("counts"));
+  });
+  doc.addEventListener("input", (event) => {
+    if (event.target.id === "volume") pop($("volumeValue"));
+  });
   doc.addEventListener(
     "click",
     (event) => {
@@ -319,7 +338,8 @@ function updateDeck(pressed) {
   });
 }
 function choose(j) {
-  if (busy || finished || !cards[j]?.count) return sound.ui("blocked");
+  if (busy || finished || !cards[j]?.count)
+    return blocked($("deck").children[j]);
   sound.ui(power(cards[j]) ? "activate" : cards[j].kind);
   selected = j;
   updateDeck(j);
@@ -664,7 +684,7 @@ function deploy(p) {
   if (mode == 1) {
     if (!q || q.source_id != a.source_id || q.kind != a.kind) {
       msg("Select " + (q ? label(q) : "the next unit"));
-      sound.ui("blocked");
+      blocked($("toast"));
       return;
     }
     if (
@@ -682,7 +702,7 @@ function deploy(p) {
       (!p || Math.max(Math.abs(p.x - 25), Math.abs(p.y - 25)) >= 25)
     ) {
       msg("Choose a tile inside the battlefield");
-      sound.ui("blocked");
+      blocked($("toast"));
       return;
     }
     queue.push({
@@ -774,6 +794,7 @@ async function pump() {
       } else {
         sound.play("bad_move_06", 0.5, 400);
         msg("Deployment rejected · Try another tile");
+        shake($("toast"));
       }
       if (mode != 2) {
         let old = pos;
