@@ -108,6 +108,14 @@ refresh War Lab between attempts. This rebuilds only the viewer stills and
 `work/sprites/base_view.json`. Keep these files private. If the manifest is
 absent, the viewer falls back to the older building artwork.
 
+### Village scenery
+
+New installs build both village and war scenery. For an existing installation,
+run `./work/python/python.exe tools/build_scenery.py` from the root with the
+matching local package. Refresh between attempts. The scenery button beside
+the grid switches views without changing the layout. Without the optional
+layers, practice keeps the war background. Keep both WebP files private.
+
 ### Updating troop artwork
 
 Fresh builds include the motion sheets. On an existing installation with the

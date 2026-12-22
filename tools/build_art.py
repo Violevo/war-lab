@@ -30,6 +30,7 @@ def main():
         subprocess.run(
             [sys.executable, "-X", "utf8", f"work/{stage}.py"], cwd=ROOT, check=True
         )
+    subprocess.run([sys.executable, "tools/build_scenery.py"], cwd=ROOT, check=True)
     assets = ROOT / "work/sprites"
     for name in (
         "b.json",
@@ -37,6 +38,8 @@ def main():
         "base_view.json",
         "motion.json",
         "terrain.webp",
+        "meadow.webp",
+        "shore.webp",
         "lv35_15_1.webp",
         "4000008.webp",
         "28000001.webp",
