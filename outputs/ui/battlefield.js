@@ -966,12 +966,11 @@ field.onpointerdown = (e) => {
   field.setPointerCapture(e.pointerId);
   let p = world(e);
   if (!scout.open && editingLevels && e.button == 0) {
-    selectItem(
-      layoutItems.find(
-        (i) => Math.abs(i.x - p.x) < i.n / 2 && Math.abs(i.y - p.y) < i.n / 2,
-      ),
-      e.shiftKey,
+    const item = layoutItems.find(
+      (i) => Math.abs(i.x - p.x) < i.n / 2 && Math.abs(i.y - p.y) < i.n / 2,
     );
+    sound.ui(item && editable(item) ? "pickup" : "blocked");
+    selectItem(item, e.shiftKey);
     return;
   }
   press = {
@@ -980,7 +979,10 @@ field.onpointerdown = (e) => {
     x: e.clientX,
     y: e.clientY,
   };
-  if (!press.pan && !power(cards[selected])) {
+  if (press.pan) sound.ui("pan");
+  else if (!cards[selected]?.count || power(cards[selected]))
+    sound.ui("blocked");
+  else {
     deploy(p);
     if (cards[selected]?.kind == "spell") press = null;
   }
@@ -1007,6 +1009,7 @@ field.onpointerleave = () => {
 field.oncontextmenu = (e) => e.preventDefault();
 field.onwheel = (e) => {
   e.preventDefault();
+  if (e.deltaY) sound.ui(e.deltaY < 0 ? "zoomIn" : "zoomOut");
   let r = field.getBoundingClientRect();
   zoom(
     Math.exp(-e.deltaY * 0.001),

@@ -1446,8 +1446,14 @@
         $("status").textContent = "Use Save editable copy";
       }
     }
-    function commit(before) {
+    // The embedded editor shares War Lab's audio preferences. Standalone saves
+    // remain self-contained and need no sound bank or parent frame.
+    function cue(detail) {
+      document.dispatchEvent(new CustomEvent("layout-cue", { detail }));
+    }
+    function commit(before, painted = false) {
       if (before !== pack()) {
+        if (!painted) cue("place");
         undo.push(before);
         if (undo.length > 150) undo.shift();
         redo.length = 0;
@@ -1677,6 +1683,7 @@
     choose("AT");
     $("kind").onchange = () => choose($("kind").value);
     function note(s = "") {
+      if (s && s !== $("msg").textContent) cue("blocked");
       $("msg").textContent = s;
     }
     function ui() {
@@ -1806,9 +1813,12 @@
       function dot() {
         if (!inside([x, y])) return;
         let key = x + "," + y;
-        if (drag.type === "Erase") W.delete(key);
-        else if (find(x, y) < 0) W.add(key);
-        else note("A building occupies that tile.");
+        if (drag.type === "Erase") {
+          if (W.delete(key)) cue("erase");
+        } else if (find(x, y) < 0) {
+          if (!W.has(key)) cue("wall");
+          W.add(key);
+        } else note("A building occupies that tile.");
       }
       dot();
       while (x !== a || y !== b) {
@@ -1839,6 +1849,7 @@
           oy: offsetY,
         };
         c.style.cursor = "grabbing";
+        cue("pan");
         hover = null;
         draw();
       } else if (!hover) return;
@@ -1863,6 +1874,7 @@
         sel = find(x, y);
         ui();
         if (sel < 0) return;
+        cue("pickup");
         let b = B[sel];
         drag = { type: "move", b: b.slice(), x: x - b[2], y: y - b[3] };
       }
@@ -1911,7 +1923,7 @@
       if (d.type === "move") {
         c.style.cursor = "move";
         change(d.b);
-      } else if (d.old) commit(d.old);
+      } else if (d.old) commit(d.old, true);
       draw();
     };
     function cancel() {
@@ -2012,6 +2024,7 @@
       (e) => {
         e.preventDefault();
         if (drag || !e.deltaY) return;
+        cue(e.deltaY < 0 ? "zoomIn" : "zoomOut");
         let r = c.getBoundingClientRect(),
           delta =
             e.deltaY *

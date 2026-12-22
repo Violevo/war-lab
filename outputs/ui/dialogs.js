@@ -30,6 +30,7 @@ function editor() {
   );
   $("ed").onload = () => {
     let w = $("ed").contentWindow;
+    sound.bindControls(w.document);
     originalLayout = JSON.stringify(
       JSON.parse(w.document.getElementById("seed").textContent).current,
     );
@@ -270,6 +271,7 @@ async function roster() {
 // Keep the theme scoped to this frame, without changing the viewer's saved settings.
 function themeArmyEditor(event) {
   const doc = event.target.contentDocument;
+  if (doc) sound.bindControls(doc);
   const gallery = doc?.getElementById("army-items");
   if (!gallery) return;
   doc.documentElement.dataset.theme = "clash";

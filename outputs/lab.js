@@ -553,6 +553,7 @@ function deploy(p) {
   if (mode == 1) {
     if (!q || q.source_id != a.source_id || q.kind != a.kind) {
       msg("Select " + (q ? label(q) : "the next unit"));
+      sound.ui("blocked");
       return;
     }
     if (
@@ -570,6 +571,7 @@ function deploy(p) {
       (!p || Math.max(Math.abs(p.x - 25), Math.abs(p.y - 25)) >= 25)
     ) {
       msg("Choose a tile inside the battlefield");
+      sound.ui("blocked");
       return;
     }
     queue.push({
@@ -832,6 +834,17 @@ const sound = (() => {
     hero: ["hero_ui_select_01", 0.4, 65, 1.04, 0.36],
     siege: ["select_balloon_bus", 0.29, 80, 1.2, 0.4],
     activate: ["ui_sp_progress_small", 0.54, 110, 1.2, 0.27],
+    zoomIn: ["button_click", 0.35, 100, 1.42],
+    zoomOut: ["button_click", 0.35, 100, 0.84],
+    pan: ["sfx_ui_cardcollects_fly_01", 0.27, 180, 1.65, 0.19],
+    pickup: ["build_pickup_05", 0.27, 95, 1.1],
+    place: ["builder_hut_place_02", 0.31, 95, 1.04],
+    wall: ["wall_place_01", 0.35, 90],
+    erase: ["wall_pickup_01", 0.35, 90],
+    pet: ["sfx_ui_cardcollects_tap_02", 0.28, 75, 1.2, 0.24],
+    equipment: ["sfx_ui_cardcollects_tap_03", 0.28, 75, 1.18, 0.24],
+    speed: ["sfx_ui_battleoptions_optionappear_01", 0.53, 90, 1.35, 0.3],
+    export: ["UI_GoldRush_ButtonTap", 0.52, 160, 1.24, 0.4],
   };
   function ui(cue) {
     if (cue === "hover" && !$("hoverAudio").checked) return;
@@ -868,6 +881,7 @@ const sound = (() => {
 
   // Delegate from the document so rebuilt cards, lists and dialogs work immediately.
   function bindControls(doc) {
+    doc.addEventListener("layout-cue", (event) => ui(event.detail));
     const controls =
       "button, input, select, textarea, summary, a[href], [role=button], .inventoryItem, #ref";
     let hovered,
@@ -923,7 +937,15 @@ const sound = (() => {
           return;
         if (target.matches("summary"))
           return ui(target.parentElement.open ? "collapse" : "expand");
-        if (target.matches(".inventoryItem")) return ui("select");
+        if (target.matches(".inventoryItem.pet")) return ui("pet");
+        if (target.matches(".inventoryItem.equipment")) return ui("equipment");
+        if (target.matches(".inventoryItem, .unit-card")) return ui("select");
+        if (target.matches("#exportAttempts, #saveJSON, #png, #save"))
+          return ui("export");
+        if (target.matches('[title="Playback speed"]')) return ui("speed");
+        if (target.matches("#lvList button")) return ui("pickup");
+        if (target.matches("#undo, #redo"))
+          return ui(target.id === "undo" ? "off" : "on");
         if (target.matches("#reopen, #extra")) return ui("expand");
         if (target.matches(".closePanel, #cancelLv, .red"))
           return ui("collapse");
@@ -942,7 +964,7 @@ const sound = (() => {
     doc.addEventListener("input", (event) => {
       if (
         event.target.matches(
-          "input[type=range], input[type=number], input[type=text], textarea",
+          "input[type=range], input[type=number], input[type=text], input[type=search], input:not([type]), textarea",
         )
       )
         ui("tick");
@@ -1103,5 +1125,14 @@ const sound = (() => {
     if (after.pct > before.pct) play("giant_attack_hit_01", 0.18, 260);
   }
 
-  return { init, play, ui, stop, stopBattle: () => stop(true), deploy, frame };
+  return {
+    init,
+    bindControls,
+    play,
+    ui,
+    stop,
+    stopBattle: () => stop(true),
+    deploy,
+    frame,
+  };
 })();
