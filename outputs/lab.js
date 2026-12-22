@@ -131,6 +131,35 @@ function modalBox(title, body, wide = false) {
   modal.scrollTop = 0;
   if (!modal.open) modal.showModal();
 }
+// Only reorder the local tray. Scheduled actions and saved armies use source IDs.
+const deckRows = [
+  ["troop", "1234567890-=", ["Dragon", "Dragon Rider"]],
+  ["siege", "Z", []],
+  ["castle", "X", []],
+  ["hero", "QWERTYUIOP", ["Archer Queen", "Grand Warden", "Royal Champion", "Dragon Duke"]],
+  ["spell", "ASDFGHJKL", ["Lightning", "Rage", "Freeze"]],
+];
+function deploymentDeck(army) {
+  const deck = [];
+  const items = Object.values(army.composition).filter(Array.isArray).flat();
+  for (const [kind, keys, preferred] of deckRows) {
+    const group = army.cards.filter((a) => a.kind === kind);
+    const slots = preferred.map((name) => group.find((a) => unit(a).name === name));
+    // Extra cards take vacant slots first, retaining their relative army order.
+    for (const card of group) {
+      if (slots.includes(card)) continue;
+      const vacant = slots.indexOf(undefined);
+      if (vacant === -1) slots.push(card);
+      else slots[vacant] = card;
+    }
+    slots.forEach((card, index) => {
+      if (!card) return;
+      const item = items.find((r) => r.id === card.source_id);
+      deck.push({ ...card, key: keys[index], level: item?.level || 1, pet: item?.pet?.id });
+    });
+  }
+  return deck;
+}
 function showDeck() {
   $("deck").innerHTML = cards
     .map((a, j) => {
@@ -151,9 +180,10 @@ function showDeck() {
           : "x" + a.count;
       return `<button class="${a.kind}${active ? " on" : ""}${power(a) ? " power" : ""}"
       aria-pressed="${active}" aria-label="${name} · Level ${a.level} ${power(a) ? "Activate" : "× " + a.count}"
-      title="${name} · Level ${a.level}" ${a.count ? "" : "disabled"} onclick="choose(${j})">
+      ${a.key ? `aria-keyshortcuts="${a.key}"` : ""}
+      title="${name} · Level ${a.level}${a.key ? " · " + a.key : ""}" ${a.count ? "" : "disabled"} onclick="choose(${j})">
       <img src="/art/i${unit(a).id}.webp" alt="" onerror="this.hidden=true;this.parentNode.classList.add('missing')">
-      <b>${amount}</b><i>${a.level}</i>${j < 9 ? `<kbd>${j + 1}</kbd>` : ""}
+      <b>${amount}</b><i>${a.level}</i>${a.key ? `<kbd>${a.key}</kbd>` : ""}
       <span>${power(a) ? "Activate" : esc(shortName)}</span>
     </button>`;
     })
@@ -279,14 +309,7 @@ function reset(m, custom = null, endTick = 11250) {
     i.hp = 1;
     i.hit = -100;
   }
-  cards = clone(session.cards).map((a) => ({
-    ...a,
-    level:
-      Object.values(session.composition)
-        .filter(Array.isArray)
-        .flat()
-        .find((r) => r.id === a.source_id)?.level || 1,
-  }));
+  cards = deploymentDeck(session);
   selected =
     m == 2
       ? 0

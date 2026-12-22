@@ -254,6 +254,36 @@ test("odd single-tick updates preserve native shots without replaying a launch",
   assert.equal(run("state.shots.length + state.beams.length"), 0);
 });
 
+test("deployment keys follow the PC tray and stay with activated cards", () => {
+  const { run } = viewer();
+  run(`
+    const roster = {
+      spell: ["Freeze", "Rage", "Lightning"],
+      hero: ["Dragon Duke", "Royal Champion", "Archer Queen", "Grand Warden"],
+      siege: ["Battle Blimp"],
+      troop: ["Dragon Rider", "Dragon"],
+    };
+    session.cards = Object.entries(roster).flatMap(([kind,names]) =>
+      names.map(source_id => ({kind,source_id,count:1})));
+    session.composition = {};
+    cards = deploymentDeck(session);
+  `);
+  assert.deepEqual(Array.from(run("cards.map(c => c.key + ' ' + c.source_id)")), [
+    "1 Dragon", "2 Dragon Rider", "Z Battle Blimp",
+    "Q Archer Queen", "W Grand Warden", "E Royal Champion", "R Dragon Duke",
+    "A Lightning", "S Rage", "D Freeze",
+  ]);
+  run(`
+    consume(cards[2]); consume(cards[3]);
+    const key = (key, options={}) => window.onkeydown({key,target:{},preventDefault(){},...options});
+    key('q'); key('w',{repeat:true}); key('d',{ctrlKey:true});
+  `);
+  assert.equal(run("cards[selected].kind"), "hero_ability");
+  assert.equal(run("session.cards.find(c => c.source_id === 'Archer Queen').kind"), "hero");
+  run("key('Z')");
+  assert.equal(run("cards[selected].kind"), "siege_release");
+});
+
 test("audio throttles waves, skips repeated state and respects mute", async () => {
   const { run, elements } = viewer();
   await run(`(async () => {

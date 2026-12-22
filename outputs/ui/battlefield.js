@@ -1025,14 +1025,23 @@ function setGrid(enabled) {
 }
 $("range").onclick = () => setGrid(!grid);
 window.onkeydown = (e) => {
-  if (e.target.id === "speaker" || e.target.closest?.("#soundPanel")) return;
-  if (scout.open || editingLevels || modal.open || e.target === $("inspect"))
+  if (
+    e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey ||
+    scout.open || editingLevels || modal.open ||
+    e.target.isContentEditable || e.target.closest?.("input, select, textarea, #soundPanel")
+  )
     return;
+  if (e.key === " " && (e.target === $("inspect") || e.target === $("speaker"))) return;
   if (e.key == " " && mode != 2) {
     e.preventDefault();
     toggle();
+    return;
   }
-  if (+e.key > 0) choose(+e.key - 1);
+  const j = cards.findIndex((card) => card.key === e.key.toUpperCase());
+  if (j !== -1) {
+    e.preventDefault();
+    choose(j);
+  }
 };
 new ResizeObserver(() => (drawNeeded = true)).observe(field);
 new ResizeObserver(([entry]) => {
