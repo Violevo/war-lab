@@ -31,6 +31,7 @@ def main():
             [sys.executable, "-X", "utf8", f"work/{stage}.py"], cwd=ROOT, check=True
         )
     subprocess.run([sys.executable, "tools/build_scenery.py"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "tools/build_sounds.py"], cwd=ROOT, check=True)
     assets = ROOT / "work/sprites"
     for name in (
         "b.json",

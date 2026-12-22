@@ -108,6 +108,14 @@ refresh War Lab between attempts. This rebuilds only the viewer stills and
 `work/sprites/base_view.json`. Keep these files private. If the manifest is
 absent, the viewer falls back to the older building artwork.
 
+### Practice audio
+
+New artwork builds include sound effects. For an existing installation, run
+`./work/python/python.exe tools/build_sounds.py` from the root with the matching
+local package. Keep `work/sprites/sounds.json` private. Refresh the practice
+tab between attempts. The speaker beside the grid controls the volume for
+this browser. Playback starts after a user gesture.
+
 ### Village scenery
 
 New installs build both village and war scenery. For an existing installation,
