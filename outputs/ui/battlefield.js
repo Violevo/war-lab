@@ -561,7 +561,7 @@ function actorPose(actor, tick, blend) {
   const phase = actor.action === "attack" ? attackPhase(actor, tick) : Infinity;
   const kick = Math.max(0, 1 - Math.abs(phase) / 155);
   // Keep projected feet fixed. Float above the ground and lean into a release.
-  const move = !reducedFX?.matches;
+  const move = !reducedMotion?.matches;
   const float = actor.air && move ? Math.sin(time * 0.115) * 2.25 : 0;
   const thrust = move ? kick * kick * (hero ? 3.2 : 2.2) : 0;
   const offsetX = Math.sin(heading) * thrust;
@@ -585,7 +585,7 @@ function drawActor(actor) {
   const { u, v, type, team, hp, max, hero, air, clip, time } = actor;
   C.save();
   C.translate(u, v);
-  if (!reducedFX?.matches && actor.age < 21 && actor.born > 0) {
+  if (!reducedMotion?.matches && actor.age < 21 && actor.born > 0) {
     const f = actor.age / 21;
     const radius = (hero ? 23 : 14) * (0.4 + f);
     C.globalAlpha = 1 - f;
@@ -595,7 +595,7 @@ function drawActor(actor) {
   }
   if (clip?.shadow) oval(0, 0, clip.shadow, clip.shadow * 0.55, "#25121861");
   C.translate(actor.offsetX, actor.offsetY);
-  if (!reducedFX?.matches) {
+  if (!reducedMotion?.matches) {
     if (air) C.rotate(Math.sin(time * 0.087) * 0.038);
     if (actor.age < 10 && actor.born > 0) {
       const f = Math.min(1, actor.age / 10);
@@ -652,7 +652,7 @@ function drawActor(actor) {
   }
   C.restore();
   top += actor.offsetY;
-  if (actor.tick - actor.hurt < 6 && !reducedFX?.matches)
+  if (actor.tick - actor.hurt < 6 && !reducedMotion?.matches)
     baseLight(u, v + top * 0.55, hero ? 17 : 10, "#ff794959");
   if (max > 0 && hp >= 0 && (hero || hp < max)) {
     const radius = hero ? 15 : 10;
@@ -787,7 +787,11 @@ const burstSizes = new Map([
   ["magic", 8],
 ]);
 function trackTrails(sample) {
-  if (reducedFX?.matches || sample.shots === prev.shots || !sample.trails?.size)
+  if (
+    reducedMotion?.matches ||
+    sample.shots === prev.shots ||
+    !sample.trails?.size
+  )
     return;
   const flying = new Set((sample.shots || []).map((row) => row[0]));
   let count = 0;
@@ -802,7 +806,7 @@ function trackTrails(sample) {
 }
 function trailEnd({ id, x, y, radius, kind }, age) {
   const f = age / 18;
-  if (f >= 1 || reducedFX?.matches) return false;
+  if (f >= 1 || reducedMotion?.matches) return false;
   if (f < 0) return true;
   const [u, v] = point(x / 512, y / 512);
   const py = v - (kind === "missile" ? 28 : 12);
@@ -848,7 +852,7 @@ function drawProjectiles(blend) {
     const angle = Math.atan2((dx + dy) * 0.75, dx - dy);
     const shaft = kind === "arrow" || kind === "bolt";
     const shell = kind === "mortar" || kind === "cannon";
-    if (kind === "missile" && (dx || dy) && !reducedFX?.matches) {
+    if (kind === "missile" && (dx || dy) && !reducedMotion?.matches) {
       for (let i = 1; i <= 5; i++) {
         const d = 10 + i * 3;
         oval(
@@ -891,7 +895,7 @@ function drawProjectiles(blend) {
 
 let effectCells = {},
   warmEffects;
-const reducedFX = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+
 async function loadEffects() {
   try {
     const cells = await api("/art/effects.json");
@@ -935,7 +939,8 @@ function effect(name, x, y, phase, size, opacity = 1, warm = false) {
 
 function collapseBuilding(item, x, y, tick) {
   const f = (tick - item.collapse) / 15;
-  if (!(f >= 0 && f < 1) || reducedFX?.matches || item.key === "Wall") return;
+  if (!(f >= 0 && f < 1) || reducedMotion?.matches || item.key === "Wall")
+    return;
   const bounds = baseArt[buildingKey(item)];
   if (!bounds) return;
   const art = bounds.image && img(bounds.image);
@@ -956,7 +961,7 @@ function destruction(item, age) {
   const f = age / (wall ? 32 : 73);
   if (f >= 1) return false;
   if (f < 0) return true;
-  if (reducedFX?.matches) return false;
+  if (reducedMotion?.matches) return false;
   const cy = y - radius * 0.46;
   if (!wall && f < 0.47) {
     const heat = 1 - f / 0.47;
@@ -1016,7 +1021,7 @@ function damagedRoof(item, x, y, tick) {
       );
     return;
   }
-  if (item.n < 2 || item.hp >= 0.45 || reducedFX?.matches) return;
+  if (item.n < 2 || item.hp >= 0.45 || reducedMotion?.matches) return;
   const r = item.n * 6;
   const flame = (tick / 29 + item.j * 0.37) % 1;
   const smoke = (tick / 69 + item.j * 0.13) % 1;
@@ -1078,7 +1083,7 @@ function trackSpells(sample) {
   }
 }
 function spellImpact(zone, age) {
-  if (age >= 32 || reducedFX?.matches) return false;
+  if (age >= 32 || reducedMotion?.matches) return false;
   if (age < 0) return true;
   const [x, y] = point(zone.x, zone.y);
   const f = age / 32,
@@ -1131,7 +1136,7 @@ function drawSpells(tick, blend) {
     const radius = r * 19.8;
     if (!active) {
       ring(x, y, r, color + "a0", color + "13");
-      if (!reducedFX?.matches && spellColors[type]) {
+      if (!reducedMotion?.matches && spellColors[type]) {
         const fall = Math.min(1, age / 65);
         const h = 98 * (1 - fall * fall);
         line(u, v - h - 19, u, v - h, 3, color + "98");
@@ -1141,7 +1146,7 @@ function drawSpells(tick, blend) {
       continue;
     }
     ring(x, y, r, color + "df", color + "25");
-    if (reducedFX?.matches || !spellColors[type]) continue;
+    if (reducedMotion?.matches || !spellColors[type]) continue;
     const spin = age * 0.042 + (id % 31);
     const pulse = (age % 51) / 51;
     const clone = type === 26000016;

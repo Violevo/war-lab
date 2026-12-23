@@ -124,12 +124,15 @@ function where(a) {
         " o’clock";
 }
 // Immediate visual feedback, independent of audio availability and battle time.
+const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+reducedMotion?.addEventListener?.("change", ({ matches }) => {
+  drawNeeded = true;
+  if (matches)
+    for (const animation of document.getAnimations())
+      if (animation.id === "interaction") animation.cancel();
+});
 function animateUI(element, frames, duration = 200, delay = 0) {
-  if (
-    !element?.animate ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-    return;
+  if (!element?.animate || reducedMotion?.matches) return;
   for (const animation of element.getAnimations())
     if (animation.id === "interaction") animation.cancel();
   element.animate(frames, {
