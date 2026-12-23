@@ -153,6 +153,8 @@ from the repository root between attempts.
 .\Install.cmd -Mode Doctor
 ~~~
 
+If you already have motion sheets, rerun just `work/pose.py` with the command
+above to upgrade heroes and pets from three viewing angles to five.
 Refresh the practice tab after the build. Keep the sheets and `motion.json`
 under `work/sprites` private. The viewer can still use the original strips
 when the animation manifest is missing.

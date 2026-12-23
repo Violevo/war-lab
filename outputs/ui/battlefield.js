@@ -377,6 +377,10 @@ function trackActors(sample) {
         : (old?.bearing ?? 0.75);
     const flip =
       Math.abs(horizontal) > 0.001 ? horizontal < 0 : (old?.flip ?? false);
+    // Follow the shorter arc through the heading seam, even across a mirror.
+    const heading = (flip ? -bearing : bearing) * Math.PI;
+    const delta = heading - (old?.heading ?? heading);
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
     const start =
       old?.action === action && (action !== "attack" || old.target === target)
         ? old.start
@@ -396,6 +400,11 @@ function trackActors(sample) {
       sheet,
       aim,
       target,
+      level,
+      heading,
+      turn,
+      born: old?.born ?? sample.t,
+      hurt: old && hp < old.hp ? sample.t : old?.hurt,
       release: old?.start === start ? old.release : undefined,
       tick: sample.t,
       action,
@@ -451,7 +460,16 @@ function modelPose(actor, tick, blend) {
     : row === 0
       ? Math.floor(gait / 48) % 12
       : Math.floor(clock / (air ? 80 : 130)) % 8;
-  const direction = bearing < 0.35 ? 0 : bearing > 0.65 ? 2 : 1;
+  // Older local sheets contain three bearings for each action.
+  const views = assets["model_" + type]?.naturalHeight === 144 * 15 ? 5 : 3;
+  const direction =
+    views === 5
+      ? Math.round(bearing * 4)
+      : bearing < 0.35
+        ? 0
+        : bearing > 0.65
+          ? 2
+          : 1;
   const size = {
     28000000: 88,
     28000001: 74,
@@ -468,7 +486,7 @@ function modelPose(actor, tick, blend) {
   return {
     frame: [
       frame * 144,
-      (row * 3 + direction) * 144,
+      (row * views + direction) * 144,
       144,
       144,
       -72,
@@ -526,22 +544,67 @@ function actorPose(actor, tick, blend) {
     actor.fromX + (actor.x - actor.fromX) * blend,
     actor.fromY + (actor.y - actor.fromY) * blend,
   );
+  const heading = actor.heading - actor.turn * (1 - blend);
+  const pose = {
+    ...actor,
+    bearing: Math.acos(Math.cos(heading)) / Math.PI,
+    flip: Math.sin(heading) < 0,
+  };
   const hero = actor.type >= 28000000 && actor.type < 29000000;
   const model = actor.type >= 28000000 && assets["model_" + actor.type];
   const image = model || (actor.sheet && img(actor.sheet.image));
   const clip =
     image?.naturalWidth &&
-    (model ? modelPose(actor, tick, blend) : clipPose(actor, tick, blend));
-  return { ...actor, u, v, hero, image, clip, time: tick + (actor.id % 17) };
+    (model ? modelPose(pose, tick, blend) : clipPose(pose, tick, blend));
+  const age = Math.max(0, tick - actor.born);
+  const time = tick + (actor.id % 37) * 3;
+  const phase = actor.action === "attack" ? attackPhase(actor, tick) : Infinity;
+  const kick = Math.max(0, 1 - Math.abs(phase) / 155);
+  // Keep projected feet fixed. Float above the ground and lean into a release.
+  const move = !reducedFX?.matches;
+  const float = actor.air && move ? Math.sin(time * 0.115) * 2.25 : 0;
+  const thrust = move ? kick * kick * (hero ? 3.2 : 2.2) : 0;
+  const offsetX = Math.sin(heading) * thrust;
+  const offsetY = float - Math.cos(heading) * thrust * 0.75;
+  return {
+    ...pose,
+    u,
+    v,
+    hero,
+    image,
+    clip,
+    time,
+    age,
+    tick,
+    offsetX,
+    offsetY,
+  };
 }
 
 function drawActor(actor) {
   const { u, v, type, team, hp, max, hero, air, clip, time } = actor;
   C.save();
   C.translate(u, v);
+  if (!reducedFX?.matches && actor.age < 21 && actor.born > 0) {
+    const f = actor.age / 21;
+    const radius = (hero ? 23 : 14) * (0.4 + f);
+    C.globalAlpha = 1 - f;
+    oval(0, 0, radius, radius * 0.7, team === 1 ? "#ff574d55" : "#ffe56855");
+    effect("dust", 0, 0, f, radius / 92, 0.65);
+    C.globalAlpha = 1;
+  }
+  if (clip?.shadow) oval(0, 0, clip.shadow, clip.shadow * 0.55, "#25121861");
+  C.translate(actor.offsetX, actor.offsetY);
+  if (!reducedFX?.matches) {
+    if (air) C.rotate(Math.sin(time * 0.087) * 0.038);
+    if (actor.age < 10 && actor.born > 0) {
+      const f = Math.min(1, actor.age / 10);
+      const size = 1 - 0.32 * (1 - f) ** 2 + 0.09 * Math.sin(f * Math.PI);
+      C.scale(size, size);
+    }
+  }
   let top;
   if (clip) {
-    if (clip.shadow) oval(0, 0, clip.shadow, clip.shadow * 0.55, "#25121861");
     if (actor.flip && clip.mirror) C.scale(-1, 1);
     const [sx, sy, w, h, x, y] = clip.frame;
     const k = clip.scale;
@@ -588,6 +651,9 @@ function drawActor(actor) {
     } else spirit(type, time);
   }
   C.restore();
+  top += actor.offsetY;
+  if (actor.tick - actor.hurt < 6 && !reducedFX?.matches)
+    baseLight(u, v + top * 0.55, hero ? 17 : 10, "#ff794959");
   if (max > 0 && hp >= 0 && (hero || hp < max)) {
     const radius = hero ? 15 : 10;
     line(
@@ -606,12 +672,30 @@ function drawActor(actor) {
       2.7,
       team === 1 ? "#ff6663" : "#a0ff71",
     );
+    if (hero && actor.level && scale > 0.55) {
+      C.save();
+      C.translate(u - radius - 5, v + top - 3);
+      const k = Math.max(0.78, 1 / scale);
+      C.scale(k, k);
+      C.fillStyle = team === 1 ? "#792328" : "#562176";
+      C.fillRect(-7, -6, 14, 12);
+      C.strokeStyle = "#f6e4b8";
+      C.lineWidth = 1;
+      C.strokeRect(-7, -6, 14, 12);
+      C.fillStyle = "white";
+      C.textAlign = "center";
+      C.font = "bold 8px Arial";
+      C.fillText(String(actor.level), 0, 3, 13);
+      C.restore();
+    }
   }
 }
 
 function drawAttack(actor, tick) {
   if (actor.action !== "attack" || !actor.aim) return;
-  const { type, u, v, aim, bearing, flip } = actor;
+  const { type, aim, bearing, flip } = actor;
+  const u = actor.u + actor.offsetX,
+    v = actor.v + actor.offsetY;
   const age = attackPhase(actor, tick);
   const [x, y] = point(aim.x, aim.y);
   const height = tracks.get(actor.target)?.air ? 32 : aim.n ? aim.n * 5 : 10;

@@ -19,7 +19,7 @@ offsets = {
     "princeminion": {3: [10, 13, 0]},
 }
 OUT = Path("work/sprites")
-VIEWS = (math.pi * 0.79, math.pi * 0.5, math.pi * 0.21)
+VIEWS = tuple(math.pi * fraction for fraction in (0.94, 0.75, 0.5, 0.25, 0.06))
 CELL = 144
 
 
@@ -53,7 +53,7 @@ def bake(item):
     h = v[:, 1].max()
     pet = actor >= 73000000
     flying = name in ("electro_owl", "dragonduke", "princeminion")
-    frames = Image.new("RGBA", (CELL * 16, CELL * 9))
+    frames = Image.new("RGBA", (CELL * 16, CELL * 3 * len(VIEWS)))
     for row, count in enumerate((12, 8, 16)):
         for frame in range(count):
             phase = frame * math.tau / count
@@ -75,9 +75,11 @@ def bake(item):
             z -= cloak * h * (0.044 + 0.035 * math.sin(phase - 0.8))
             if not pet:
                 z -= arm * side * stride * h * 0.11
+            twist = stride * 0.12
             if row == 2:
                 # Anticipation, release at frame six, then settle.
                 swing = np.interp(frame, [0, 3, 6, 8, 15], [0, -0.5, 1, 0.74, 0])
+                twist = swing * (0.32 if name in ("barbking", "royalchampion") else 0.16)
                 z += upper * h * swing * (0.19 if pet else 0.10)
                 y -= upper * h * swing * (0.12 if pet else 0.025)
                 if not pet:
@@ -98,14 +100,23 @@ def bake(item):
                     y += reach * lift * h * 0.17
                     z += reach * swing * h * 0.13
                     x -= reach * max(0, swing) * h * 0.09
+            # Counter-rotate the shoulders over the planted hips. Keep loose
+            # fabric behind the turn and rotate held weapons as rigid parts.
+            if not pet:
+                weight = np.clip((v[:, 1] / h - 0.32) * 3.3, 0, 1)
+                weight[weapon] = 1
+                angle = weight * twist * (1 - 0.45 * cloak)
+                sin, cos = np.sin(angle), np.cos(angle)
+                x[:], z[:] = cos * x + sin * z, cos * z - sin * x
+                x += upper * h * 0.025 * stride
             for view, angle in enumerate(VIEWS):
                 im = render(u, uv, texture, idx, normals, 180, angle, height=h)
                 frames.paste(
                     im.resize((CELL, CELL), Image.Resampling.LANCZOS),
-                    (frame * CELL, (row * 3 + view) * CELL),
+                    (frame * CELL, (row * len(VIEWS) + view) * CELL),
                 )
     frames.save(OUT / f"model_{actor}.webp", lossless=True, method=2)
-    frames.crop((0, 2 * CELL, 12 * CELL, 3 * CELL)).save(
+    frames.crop((0, 3 * CELL, 12 * CELL, 4 * CELL)).save(
         OUT / f"{actor}.webp", quality=94
     )
 
