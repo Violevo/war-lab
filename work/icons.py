@@ -76,7 +76,6 @@ if "--loadout-only" not in sys.argv:
         26000002: "spell_rage",
         26000005: "spell_freeze",
         26000016: "spell_clone",
-        4000052: "unit_siege_machine_balloon_train",
     }.items():
         try:
             sheet(r, e, "icon_" + n, "i" + str(i), 1, 110)

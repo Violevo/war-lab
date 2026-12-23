@@ -132,6 +132,9 @@ To update the Army setup screen on an existing installation, run
 matching local package and game database. New installs include these portraits.
 Keep the WebP files and `work/sprites/loadout.json` private.
 
+If the Battle Blimp card shows a Stone Slammer, rebuild the deployment portraits
+with `./work/python/python.exe work/icons.py` and refresh the practice tab.
+
 ### Battle effects
 
 New artwork builds include the battle effects atlas. On an existing installation,
