@@ -848,6 +848,23 @@ function destruction(item, age) {
 }
 
 function damagedRoof(item, x, y, tick) {
+  if (state.iced?.has(item.j)) {
+    const age = Math.max(0, tick - state.iced.get(item.j));
+    const size = item.n * 14;
+    if (!effect("ice", x, y, Math.min(0.85, age / 36), size / 66, 0.64))
+      oval(x, y, size, size * 0.75, "#9ae7ff99");
+    baseLight(x, y - size * 0.55, size * 1.25, "#79ddffae");
+    for (let k = 0; k < 5; k++)
+      effect(
+        "shard",
+        x + (k - 2) * size * 0.32,
+        y - size * (k % 2 ? 0.28 : 0.1),
+        0,
+        size / 49,
+        0.88,
+      );
+    return;
+  }
   if (item.n < 2 || item.hp >= 0.45 || reducedFX?.matches) return;
   const r = item.n * 6;
   const flame = (tick / 29 + item.j * 0.37) % 1;
@@ -865,6 +882,175 @@ function damagedRoof(item, x, y, tick) {
   baseLight(px, py, r, "#ff741a88");
   effect("flame", px, py, flame, 0.126);
   effect("flame", px + 4, py - 2, (flame + 0.5) % 1, 0.095);
+}
+
+const spellColors = {
+  26000000: "#98cfff",
+  26000001: "#ffe46a",
+  26000002: "#f55eff",
+  26000003: "#81ff42",
+  26000005: "#91edff",
+  26000009: "#ff721d",
+  26000011: "#ff3977",
+  26000016: "#3adaff",
+  26000035: "#cafff1",
+  26000043: "#ff8428",
+  26000046: "#ec77ff",
+  26000070: "#99dd44",
+};
+const auraTypes = new Set([
+  26000054, 26000012, 26000079, 26000083, 26000064, 26000087,
+]);
+function trackSpells(sample) {
+  sample.zones = new Map();
+  sample.iced = new Map(
+    (sample.frozen || []).map((j) => [j, prev.iced?.get(j) ?? sample.t]),
+  );
+  for (const [id, type, x, y, r, applied] of sample.spells || []) {
+    if (r <= 0 || type === 26000068) continue;
+    const old = prev.zones?.get(id);
+    const active = applied !== 0;
+    sample.zones.set(id, {
+      id,
+      type,
+      x: x / 512,
+      y: y / 512,
+      r: r / 512,
+      active,
+      start: old?.active === active ? old.start : sample.t,
+    });
+  }
+  // Instant spells can leave the zone list on the tick they land.
+  for (const zone of prev.zones?.values() || []) {
+    if (!sample.zones.has(zone.id) && [26000005, 26000000].includes(zone.type))
+      bursts.push({ zone, tick: sample.t });
+  }
+}
+function spellImpact(zone, age) {
+  if (age >= 32 || reducedFX?.matches) return false;
+  if (age < 0) return true;
+  const [x, y] = point(zone.x, zone.y);
+  const f = age / 32,
+    r = zone.r * 19.8;
+  baseLight(x, y, r * (1 + f * 0.45), `rgba(96,212,255,${0.75 * (1 - f)})`);
+  if (zone.type === 26000005) {
+    effect("ice", x, y, f, r / 72, 0.64 * (1 - f * f));
+    effect("mist", x, y, f, r / 95, 0.54 * (1 - f));
+    for (let j = 0; j < 12; j++) {
+      const a = j * 2.4,
+        d = r * (0.3 + f * 0.8);
+      effect(
+        "shard",
+        x + Math.cos(a) * d,
+        y + Math.sin(a) * d * 0.75 - 75 * f * (1 - f),
+        0,
+        0.46,
+        1 - f,
+      );
+    }
+  } else if (f < 0.55) {
+    let px = x,
+      py = y;
+    for (let j = 1; j <= 12; j++) {
+      const nx = x + Math.sin(j * 47 + Math.floor(age / 3)) * 10 + j * 2;
+      line(px, py, nx, y - j * 15, 6, "#5bb5ff9c");
+      line(px, py, nx, y - j * 15, 2, "#f4ffff");
+      px = nx;
+      py = y - j * 15;
+    }
+  }
+  return true;
+}
+function drawSpells(tick, blend) {
+  const auras = new Set();
+  for (const z of state.zones?.values() || []) {
+    const { type, id, r, active } = z;
+    const old = prev.zones?.get(id) || z;
+    const x = old.x + (z.x - old.x) * blend,
+      y = old.y + (z.y - old.y) * blend;
+    const [u, v] = point(x, y);
+    const color = spellColors[type] || "#ffe2a3";
+    if (auraTypes.has(type)) {
+      const key = [z.x, z.y, r].join();
+      if (!auras.has(key)) ring(x, y, r, "#ffe59892", "#ffdc6611");
+      auras.add(key);
+      continue;
+    }
+    const age = Math.max(0, tick - z.start);
+    const radius = r * 19.8;
+    if (!active) {
+      ring(x, y, r, color + "a0", color + "13");
+      if (!reducedFX?.matches && spellColors[type]) {
+        const fall = Math.min(1, age / 65);
+        const h = 98 * (1 - fall * fall);
+        line(u, v - h - 19, u, v - h, 3, color + "98");
+        baseLight(u, v - h, 14, color);
+        oval(u, v - h, 3.7, 4.6, "#ffffff");
+      }
+      continue;
+    }
+    ring(x, y, r, color + "df", color + "25");
+    if (reducedFX?.matches || !spellColors[type]) continue;
+    const spin = age * 0.042 + (id % 31);
+    const pulse = (age % 51) / 51;
+    const clone = type === 26000016;
+    C.save();
+    C.translate(u, v);
+    C.scale(1, 0.75);
+    const glow = C.createRadialGradient(0, 0, 0, 0, 0, radius);
+    glow.addColorStop(0, color + "23");
+    glow.addColorStop(0.73, "transparent");
+    glow.addColorStop(0.95, color + "67");
+    glow.addColorStop(1, color + "03");
+    C.fillStyle = glow;
+    C.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+    C.strokeStyle = color;
+    C.globalAlpha = 0.65 * (1 - pulse);
+    C.lineWidth = 2;
+    C.beginPath();
+    C.arc(0, 0, radius * (clone ? 1 - pulse : pulse), 0, 2 * Math.PI);
+    C.stroke();
+    C.globalAlpha = 0.92;
+    C.lineCap = "round";
+    for (let j = 0; j < 3; j++) {
+      const a = spin * (clone ? -1 : 1) + (j * 2 * Math.PI) / 3;
+      C.beginPath();
+      C.arc(0, 0, radius * 0.92, a, a + 0.72);
+      C.stroke();
+      C.fillStyle = "#fff";
+      oval(
+        Math.cos(a) * radius * 0.92,
+        Math.sin(a) * radius * 0.92,
+        1.8,
+        2.4,
+        "#fff",
+      );
+    }
+    C.restore();
+    for (let j = 0; j < 14; j++) {
+      const f = (age / 48 + j * 0.617) % 1,
+        a = j * 2.4 + spin * 0.28;
+      const d = radius * (0.25 + (j % 5) * 0.16);
+      const px = u + Math.cos(a) * d,
+        py = v + Math.sin(a) * d * 0.75 - 25 * f;
+      const size = Math.sin(f * Math.PI) * 2;
+      if (type === 26000001) {
+        line(px - size, py, px + size, py, 1.6, color);
+        line(px, py - size, px, py + size, 1.6, color);
+      } else if (type === 26000009 || type === 26000043) {
+        oval(px, py, size * 1.6, size * 1.6, color + "cc");
+        oval(px - 0.7, py - 0.7, size * 0.6, size * 0.6, "#fffac2");
+      } else
+        line(
+          px,
+          py,
+          px + size,
+          py - size * 3,
+          size + 0.1,
+          j % 3 ? color : "#fff",
+        );
+    }
+  }
 }
 
 let lastScore;
@@ -1012,22 +1198,7 @@ function draw(now) {
     if (mouse) ring(mouse.x, mouse.y, 0.6, "white");
     return;
   }
-  for (let [id, type, x, y, r] of state.spells || []) {
-    if (type === 26000054 || type === 26000012) {
-      // Warden auras overlap in crowded fights. Keep ground troops readable.
-      ring(x / 512, y / 512, r / 512, "#ffe9a87a", "#ffe9a80b");
-      continue;
-    }
-    let c =
-      {
-        26000002: "#f366ff",
-        26000005: "#70e7ff",
-        26000016: "#58caff",
-        26000009: "#fa6a19",
-      }[type] || "#ffe9a8";
-    ring(x / 512, y / 512, r / 512, c, c + "36");
-    ring(x / 512, y / 512, (r / 512) * ((t % 42) / 42), c + "ac", c + "13");
-  }
+  drawSpells(tick, blend);
   for (; cursor < actors.length; cursor++) drawActor(actors[cursor]);
   for (const actor of actors) drawAttack(actor, tick);
   drawProjectiles(blend);
@@ -1042,7 +1213,11 @@ function draw(now) {
     line(a, b - 44, u, end, 1.35, "#fff4b8");
     baseLight(u, end, 8, "#ffa5369f");
   }
-  bursts = bursts.filter((b) => destruction(b.item, fxTick - b.tick));
+  bursts = bursts.filter((b) =>
+    b.zone
+      ? spellImpact(b.zone, fxTick - b.tick)
+      : destruction(b.item, fxTick - b.tick),
+  );
   let a = current();
   if (a && !power(a) && mode != 2 && !finished) {
     let q = groups[pos],

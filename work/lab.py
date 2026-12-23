@@ -219,6 +219,7 @@ class World:
         self.session = self.lease.__enter__()
         self.tick = 0
         self.last = {}
+        self.frozen = []
         self.log = []
         self.actor_ids = set()
         return self.step(0, [])
@@ -277,6 +278,14 @@ class World:
         def rows(k):
             return r[k][-1][1] if r.get(k) else []
 
+        # A step can end between defense samples. Only an actual frame can
+        # end a freeze. Use original layout indices, before browser depth sort.
+        if r.get("defenseFrames"):
+            self.frozen = [
+                self.placed[identity][0]
+                for identity, frozen, *_ in rows("defenseFrames")
+                if frozen and identity in self.placed
+            ]
         done = r["contextFinished"] or self.tick >= 11250
         out = dict(
             t=self.tick,
@@ -289,6 +298,7 @@ class World:
             shots=rows("projectileFrames"),
             beams=rows("beamFrames"),
             spells=rows("spellFrames"),
+            frozen=self.frozen,
             ok=ok,
         )
         if done:
