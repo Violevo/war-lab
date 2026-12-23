@@ -1474,16 +1474,8 @@ function draw(now) {
     C.fillText(pos + 1, 0, dy + 5);
     C.restore();
   }
-  if (mouse && mode && !finished) {
-    const invalid = placingUnit && deploymentArea.blocked(mouse.x, mouse.y);
-    ring(
-      mouse.x,
-      mouse.y,
-      cards[selected]?.kind == "spell" ? 3.5 : 0.85,
-      invalid ? "#ff3832" : "#fff",
-      invalid ? "#ff23234d" : "#fff2",
-    );
-  }
+  if (mouse && mode && !finished && cards[selected]?.kind === "spell")
+    ring(mouse.x, mouse.y, 3.5, "#fff", "#fff2");
   $("clock").textContent = clock(Math.ceil((11250 - t) * 0.016));
   const score = `${state.stars}:${state.pct}`;
   if (lastScore !== score) {
