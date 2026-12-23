@@ -150,6 +150,8 @@ def check_card_motion(page):
     """Sample synchronously so a slow test host cannot miss a short pulse."""
     for preference in ("no-preference", "reduce"):
         page.emulate_media(reduced_motion=preference)
+        # Let Chrome deliver the media change before sampling a new click.
+        page.evaluate("() => new Promise(resolve => requestAnimationFrame(resolve))")
         stable, animated = page.locator("#deck button.hero").first.evaluate(
             """card => {
                 card.click();
@@ -193,8 +195,16 @@ def browser_check():
         scale = min(box["width"] / 1450, box["height"] / 1090)
         # The fixture's Town Hall covers the center. A rejected drop must
         # leave the Queen ready for the first valid placement.
-        field.click(position={"x": box["width"] / 2, "y": box["height"] / 2})
+        center = {"x": box["width"] / 2, "y": box["height"] / 2}
+        field.hover(position=center)
+        if page.evaluate("deploymentArea.opacity !== 0"):
+            raise RuntimeError("Hover revealed the deployment boundary")
+        field.click(position=center)
         page.get_by_text("Deploy outside the red line", exact=True).wait_for()
+        page.wait_for_function("deploymentArea.opacity === 1")
+        page.wait_for_function("deploymentArea.opacity === 0 && !live")
+        field.click(position=center)
+        page.wait_for_function("deploymentArea.opacity === 1 && !live")
         field.click(
             position={"x": box["width"] / 2 - 47 * 14 * scale, "y": box["height"] / 2}
         )
