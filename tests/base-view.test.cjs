@@ -154,6 +154,25 @@ test("village scenery and the overlapping tray preserve deployment coordinates",
   }
 });
 
+test("only spell targeting draws a cursor ring in Solo", () => {
+  const { run } = viewer();
+  run(`
+    const rings = [];
+    ring = (x,y,r) => rings.push([x,y,r]);
+    mode = 2;
+    mouse = {x:12,y:24};
+    selected = 0;
+    deploymentArea = {blocked:()=>true, opacity:0};
+    for (const kind of ["troop","hero","siege","castle","hero_ability","siege_release"]) {
+      cards = [{kind}];
+      draw(0);
+    }
+  `);
+  assert.equal(run("rings.length"), 0);
+  run('cards = [{kind:"spell"}]; draw(0)');
+  assert.deepEqual(Array.from(run("rings[0]")), [12, 24, 3.5]);
+});
+
 test("deployment merges padded footprints, preserves holes and permits spells", () => {
   const { run } = viewer();
   run(`
