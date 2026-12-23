@@ -32,13 +32,38 @@ function buildDeploymentArea(blockers) {
       if (!blocked(x, y - 1)) edge(x, y, x + 1, y);
       if (!blocked(x, y + 1)) edge(x, y + 1, x + 1, y + 1);
     }
-  return { blocked, path };
+  return { blocked, path, opacity: 0 };
 }
 function needsDropZone(card) {
   return card && !power(card) && card.kind !== "spell";
 }
+// Wall time keeps feedback independent of the first deployment and replay speed.
+function revealBoundary() {
+  const area = deploymentArea;
+  area.start = performance.now();
+  area.from = area.opacity;
+}
+function updateBoundary(now) {
+  const area = deploymentArea;
+  if (area?.start == null) return;
+  const age = Math.max(0, now - area.start);
+  let opacity = 1;
+  if (age >= 3000 || finished) {
+    area.start = null;
+    opacity = 0;
+    if ($("toast").textContent === dropWarning) msg("");
+  } else if (!reducedMotion?.matches) {
+    if (age < 120) opacity = area.from + (1 - area.from) * (age / 120);
+    else if (age > 2500) opacity = (3000 - age) / 500;
+  }
+  if (area.opacity !== opacity) {
+    area.opacity = opacity;
+    drawNeeded = true;
+  }
+}
 function drawBoundary() {
   C.save();
+  C.globalAlpha *= deploymentArea.opacity;
   C.lineCap = "round";
   C.strokeStyle = "#710810b0";
   C.lineWidth = 4 / scale;
@@ -1297,14 +1322,14 @@ function draw(now) {
       line(...point(j, edge), ...point(j, 50 - edge), 1, "#fff3");
     }
   }
-  const showBoundary =
+  const placingUnit =
     deploymentArea &&
     mode &&
     !finished &&
     !scout.open &&
     !editingLevels &&
     needsDropZone(cards[selected]);
-  if (showBoundary) drawBoundary();
+  if (placingUnit && deploymentArea.opacity) drawBoundary();
   let t = state.t || 0;
   const blend = playing ? Math.max(0, Math.min(1, (now - startMs) / lag)) : 1;
   const tick = (prev.t ?? t) + (t - (prev.t ?? t)) * blend;
@@ -1450,7 +1475,7 @@ function draw(now) {
     C.restore();
   }
   if (mouse && mode && !finished) {
-    const invalid = showBoundary && deploymentArea.blocked(mouse.x, mouse.y);
+    const invalid = placingUnit && deploymentArea.blocked(mouse.x, mouse.y);
     ring(
       mouse.x,
       mouse.y,

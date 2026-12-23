@@ -452,6 +452,10 @@ function reset(m, custom = null, endTick = 11250) {
   epoch++;
   if (!custom && rank < 0) rank = 0;
   mode = m;
+  if (deploymentArea) {
+    deploymentArea.start = null;
+    deploymentArea.opacity = 0;
+  }
   playing = live = finished = press = pending = false;
   queue = [];
   state = { t: 0, stars: 0, pct: 0, actors: [] };
@@ -690,6 +694,16 @@ function applyState(s) {
   }
   drawNeeded = true;
 }
+function warnBlockedDrop() {
+  // Holding a troop polls deploy() every 140 ms. Only restart on a new attempt.
+  if (press?.denied) return;
+  if (press) press.denied = true;
+  revealBoundary();
+  if (mode === 2) {
+    msg(dropWarning);
+    blocked($("toast"));
+  }
+}
 function deploy(p) {
   if (
     !mode ||
@@ -702,19 +716,23 @@ function deploy(p) {
     return;
   let a = cards[selected],
     q = current();
+  const restricted = p && needsDropZone(a) && deploymentArea?.blocked(p.x, p.y);
+  if (press && !restricted) press.denied = false;
   if (mode == 1) {
     if (!q || q.source_id != a.source_id || q.kind != a.kind) {
       msg("Select " + (q ? label(q) : "the next unit"));
       blocked($("toast"));
       return;
     }
+    if (tick(q) > state.t) return;
     if (
-      tick(q) > state.t ||
-      (!power(a) &&
-        !press?.snap &&
-        (!p || Math.hypot(p.x - q.x - 0.5, p.y - q.y - 0.5) > 2))
-    )
+      !power(a) &&
+      !press?.snap &&
+      (!p || Math.hypot(p.x - q.x - 0.5, p.y - q.y - 0.5) > 2)
+    ) {
+      if (restricted) warnBlockedDrop();
       return;
+    }
     if (press) press.snap = true;
     queue.push({ ...q });
   } else {
@@ -723,15 +741,7 @@ function deploy(p) {
       blocked($("toast"));
       return;
     }
-    if (needsDropZone(a) && deploymentArea?.blocked(p.x, p.y)) {
-      if (!press?.denied) {
-        msg(dropWarning);
-        blocked($("toast"));
-        if (press) press.denied = true;
-      }
-      return;
-    }
-    if (press) press.denied = false;
+    if (restricted) return warnBlockedDrop();
     queue.push({
       kind: a.kind,
       source_id: a.source_id,
@@ -856,6 +866,7 @@ function frame(now) {
     pump();
   }
   last = now;
+  updateBoundary(now);
   if (drawNeeded || playing || (finished && bursts.length)) {
     draw(now);
     drawNeeded = false;

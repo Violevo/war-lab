@@ -157,6 +157,7 @@ test("village scenery and the overlapping tray preserve deployment coordinates",
 test("deployment merges padded footprints, preserves holes and permits spells", () => {
   const { run } = viewer();
   run(`
+    const performance = {now:()=>100};
     class Path2D {
       edges = 0;
       moveTo() {}
