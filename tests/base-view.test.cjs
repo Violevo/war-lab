@@ -255,6 +255,42 @@ test("odd single-tick updates preserve native shots without replaying a launch",
   assert.equal(run("state.shots.length + state.beams.length"), 0);
 });
 
+test("held shots, destroyed buildings and expiring spells only burst once", () => {
+  const { run } = viewer();
+  run(`
+    const performance = { now:()=>100 };
+    layoutItems[0].j=0;
+    motionArt.projectiles={7:{family:"mortar"}};
+    const update=(t,spells,frozen,hp,shots=[])=>applyState({
+      t,spells,frozen,hp:[[0,hp,100]],actors:[],shots
+    });
+    const ice=[42,26000005,12544,14080,1792,0];
+    update(10,[ice],[],100,[[6,7,12544,14080]]);
+    update(11,[ice],[],100);
+  `);
+  assert.equal(run("state.zones.get(42).start"), 10);
+  assert.equal(run("bursts.length"), 0);
+  run("update(12,[],[0],0);update(16,[],[0],0)");
+  for (const key of ["zone", "spark", "item"])
+    assert.equal(run(`bursts.filter(b=>b.${key}).length`), 1);
+  assert.equal(run("state.iced.get(0)"), 12);
+  run("update(20,[],[],0)");
+  assert.equal(run("state.iced.size"), 0);
+});
+
+test("hero poses use the appropriate idle row on both generations of sheets", () => {
+  const { run } = viewer();
+  run(`
+    const hero={id:1,type:28000001,action:'idle',info:{},start:0,bearing:.5,air:false,stride:0,step:0};
+    const idleRow=views=>{
+      assets.model_28000001={naturalHeight:144*3*views};
+      return modelPose(hero,0,1).frame[1]/144;
+    };
+  `);
+  assert.equal(run("idleRow(3)"), 4);
+  assert.equal(run("idleRow(5)"), 7);
+});
+
 test("deployment keys follow the PC tray and stay with activated cards", () => {
   const { run } = viewer();
   run(`
