@@ -656,6 +656,7 @@ function applyState(s) {
   lag = Math.max(16, Math.min(180, ((s.t - prev.t) * 16) / speed));
   startMs = performance.now();
   trackSpells(state);
+  trackTrails(state);
   trackActors(state);
   if (playing) sound.frame(prev, state);
   let health = new Map(s.hp.map((a) => [a[0], a]));

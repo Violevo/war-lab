@@ -710,7 +710,7 @@ function drawAttack(actor, tick) {
     oval(bx + 1, by - 4, 1.3, 1.3, "#ffb634");
     return;
   }
-  if (![4000008, 4000059, 4000063].includes(type)) return;
+  if (![4000008, 4000023, 4000059, 4000063].includes(type)) return;
   const electric = type === 4000059;
   const duration = type === 4000063 ? 700 : electric ? 190 : 420;
   const f = (age + duration * 0.72) / duration;
@@ -752,7 +752,11 @@ function drawAttack(actor, tick) {
       for (let i = 0; i <= 16; i++) {
         const r = front - ((front - back) * i) / 16;
         const wave = Math.sin(7 * r - tick * 0.43 + actor.id);
-        const size = width * (1.7 + 4.8 * r) * (0.88 + 0.12 * wave);
+        const size =
+          width *
+          (1.7 + 4.8 * r) *
+          (0.88 + 0.12 * wave) *
+          (type === 4000023 ? 0.67 : 1);
         const px = sx + (x - sx) * r + wave * r * 3;
         const py = sy + (end - sy) * r + Math.cos(13 * r + tick * 0.38) * r * 2;
         oval(px, py, size, size, color);
@@ -774,6 +778,57 @@ function drawAttack(actor, tick) {
   C.restore();
 }
 
+// A trail ending is a visual cue only. The bridge doesn't report hit positions.
+const burstSizes = new Map([
+  ["mortar", 16],
+  ["cannon", 9],
+  ["fire", 11],
+  ["missile", 13],
+  ["magic", 8],
+]);
+function trackTrails(sample) {
+  if (reducedFX?.matches || sample.shots === prev.shots || !sample.trails?.size)
+    return;
+  const flying = new Set((sample.shots || []).map((row) => row[0]));
+  let count = 0;
+  for (const [id, type, x, y] of sample.trails.values()) {
+    if (flying.has(id)) continue;
+    const kind = motionArt.projectiles?.[type]?.family;
+    const radius = burstSizes.get(kind);
+    if (!radius) continue;
+    bursts.push({ spark: { id, x, y, radius, kind }, tick: prev.t });
+    if (++count === 8) break;
+  }
+}
+function trailEnd({ id, x, y, radius, kind }, age) {
+  const f = age / 18;
+  if (f >= 1 || reducedFX?.matches) return false;
+  if (f < 0) return true;
+  const [u, v] = point(x / 512, y / 512);
+  const py = v - (kind === "missile" ? 28 : 12);
+  const hot = kind !== "magic";
+  C.save();
+  C.globalAlpha *= 1 - f;
+  baseLight(u, py, radius * 1.6, hot ? "#ff912baa" : "#ae89ffbb");
+  effect("blast", u, py, f, radius / 175, 0.86, hot);
+  for (let i = 0; i < 5; i++) {
+    const a = id + i * 1.257;
+    const dx = Math.cos(a) * radius,
+      dy = Math.sin(a) * radius * 0.7;
+    const h = f * 1.45;
+    line(
+      u + dx * f,
+      py + dy * f,
+      u + dx * h,
+      py + dy * h,
+      1.4,
+      hot ? "#ffe684" : "#c3faff",
+    );
+  }
+  C.restore();
+  return true;
+}
+
 function drawProjectiles(blend) {
   // Hold the last trail instead of interpolating the same segment twice.
   if (state.shots === prev.shots) blend = 1;
@@ -793,6 +848,18 @@ function drawProjectiles(blend) {
     const angle = Math.atan2((dx + dy) * 0.75, dx - dy);
     const shaft = kind === "arrow" || kind === "bolt";
     const shell = kind === "mortar" || kind === "cannon";
+    if (kind === "missile" && (dx || dy) && !reducedFX?.matches) {
+      for (let i = 1; i <= 5; i++) {
+        const d = 10 + i * 3;
+        oval(
+          u - Math.cos(angle) * d,
+          py - Math.sin(angle) * d,
+          1 + i * 0.52,
+          1 + i * 0.45,
+          `rgba(225,217,199,${0.29 - i * 0.05})`,
+        );
+      }
+    }
     const tail = shaft ? 9 : shell ? 4 : 12;
     const color =
       {
@@ -1298,9 +1365,11 @@ function draw(now) {
     baseLight(u, end, 8, "#ffa5369f");
   }
   bursts = bursts.filter((b) =>
-    b.zone
-      ? spellImpact(b.zone, fxTick - b.tick)
-      : destruction(b.item, fxTick - b.tick),
+    b.spark
+      ? trailEnd(b.spark, fxTick - b.tick)
+      : b.zone
+        ? spellImpact(b.zone, fxTick - b.tick)
+        : destruction(b.item, fxTick - b.tick),
   );
   let a = current();
   if (a && !power(a) && mode != 2 && !finished) {
