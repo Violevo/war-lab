@@ -184,6 +184,35 @@ test("deployment merges padded footprints, preserves holes and permits spells", 
   assert.equal(run("queue.pop().kind"), "spell");
 });
 
+test("a blocked drop fades on wall time, retriggers smoothly and expires while idle", () => {
+  const { run } = viewer();
+  run(`
+    let now = 0;
+    const performance = {now:()=>now};
+    deploymentArea = {blocked:()=>true,opacity:0};
+    mode=2; selected=0; cards=[{kind:"troop",count:1}];
+    const attempt=()=>deploy({x:25,y:25});
+    const sample=t=>{updateBoundary(now=t); return deploymentArea.opacity};
+  `);
+  assert.equal(run("sample(0)"), 0);
+  run("press={}; attempt()");
+  assert.equal(run("sample(60)"), 0.5);
+  assert.equal(run("sample(120)"), 1);
+  assert.equal(run("drawNeeded=false; sample(2000); drawNeeded"), false);
+  assert.equal(run("attempt(); sample(2750)"), 0.5);
+  assert.equal(run("press={}; attempt(); sample(2750)"), 0.5);
+  assert.equal(run("sample(2810)"), 0.75);
+  assert.equal(run("sample(3000)"), 1);
+  assert.equal(run("sample(5750)"), 0);
+  assert.equal(run('$("toast").textContent'), "");
+  assert.equal(run("press={}; attempt(); sample(5900)"), 1);
+  assert.equal(run("live || queue.length > 0"), false);
+  assert.equal(
+    run('msg("Next unit"); sample(9000); $("toast").textContent'),
+    "Next unit",
+  );
+});
+
 test("inspection pans in Solo and restores the prior camera on exit", () => {
   const { run, elements } = viewer();
   run("mode = 2; grid = true; z = 2; ox = 7; oy = 8");
