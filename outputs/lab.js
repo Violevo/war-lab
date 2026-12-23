@@ -340,11 +340,13 @@ function updateDeck(pressed) {
     button.ariaPressed = String(active);
   });
 }
+const dropWarning = "Deploy outside the red line";
 function choose(j) {
   if (busy || finished || !cards[j]?.count)
     return blocked($("deck").children[j]);
   sound.ui(power(cards[j]) ? "activate" : cards[j].kind);
   selected = j;
+  if ($("toast").textContent === dropWarning) msg("");
   updateDeck(j);
   if (mode && power(cards[j])) deploy(null);
   drawNeeded = true;
@@ -536,6 +538,18 @@ async function prepare(options = cfg) {
   $("modes").innerHTML = "";
   try {
     session = await post("prepare", options);
+    // A server opened before the upgrade only sends the hidden item indices.
+    deploymentArea = buildDeploymentArea(
+      session.blockers ??
+        session.items
+          .filter((_, j) => !session.secret.includes(j))
+          .map(({ x, y, key }) => [
+            x + 3,
+            y + 3,
+            types[key].width,
+            types[key].height,
+          ]),
+    );
     $("nativeVersion").textContent = "Native · " + session.game;
     cfg = options;
     if (cfg.army && !cfg.armyName) cfg.armyName = "Loaded army";
@@ -704,14 +718,20 @@ function deploy(p) {
     if (press) press.snap = true;
     queue.push({ ...q });
   } else {
-    if (
-      !power(a) &&
-      (!p || Math.max(Math.abs(p.x - 25), Math.abs(p.y - 25)) >= 25)
-    ) {
+    if (!power(a) && (!p || p.x < 0 || p.x >= 50 || p.y < 0 || p.y >= 50)) {
       msg("Choose a tile inside the battlefield");
       blocked($("toast"));
       return;
     }
+    if (needsDropZone(a) && deploymentArea?.blocked(p.x, p.y)) {
+      if (!press?.denied) {
+        msg(dropWarning);
+        blocked($("toast"));
+        if (press) press.denied = true;
+      }
+      return;
+    }
+    if (press) press.denied = false;
     queue.push({
       kind: a.kind,
       source_id: a.source_id,

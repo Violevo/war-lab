@@ -3,6 +3,51 @@ const C = ctx;
 function point(x, y) {
   return [(x - y) * 14, (x + y - 50) * 10.5];
 }
+// The Home Village exclusion area is fixed at the start of an attack.
+// Trace only exposed tile edges, including gaps inside the base.
+let deploymentArea;
+function buildDeploymentArea(blockers) {
+  const cells = new Uint8Array(50 * 50);
+  for (const [x, y, w, h] of blockers) {
+    for (let j = Math.max(0, y - 1); j < Math.min(50, y + h + 1); j++)
+      for (let i = Math.max(0, x - 1); i < Math.min(50, x + w + 1); i++)
+        cells[j * 50 + i] = 1;
+  }
+  const blocked = (x, y) =>
+    x >= 0 &&
+    y >= 0 &&
+    x < 50 &&
+    y < 50 &&
+    !!cells[Math.floor(y) * 50 + Math.floor(x)];
+  const path = new Path2D();
+  function edge(x, y, u, v) {
+    path.moveTo(...point(x, y));
+    path.lineTo(...point(u, v));
+  }
+  for (let y = 0; y < 50; y++)
+    for (let x = 0; x < 50; x++) {
+      if (!blocked(x, y)) continue;
+      if (!blocked(x - 1, y)) edge(x, y, x, y + 1);
+      if (!blocked(x + 1, y)) edge(x + 1, y, x + 1, y + 1);
+      if (!blocked(x, y - 1)) edge(x, y, x + 1, y);
+      if (!blocked(x, y + 1)) edge(x, y + 1, x + 1, y + 1);
+    }
+  return { blocked, path };
+}
+function needsDropZone(card) {
+  return card && !power(card) && card.kind !== "spell";
+}
+function drawBoundary() {
+  C.save();
+  C.lineCap = "round";
+  C.strokeStyle = "#710810b0";
+  C.lineWidth = 4 / scale;
+  C.stroke(deploymentArea.path);
+  C.strokeStyle = "#ff3832";
+  C.lineWidth = 2.2 / scale;
+  C.stroke(deploymentArea.path);
+  C.restore();
+}
 function oval(x, y, w, h, color) {
   C.beginPath();
   C.ellipse(x, y, w, h, 0, 0, 7);
@@ -1252,6 +1297,14 @@ function draw(now) {
       line(...point(j, edge), ...point(j, 50 - edge), 1, "#fff3");
     }
   }
+  const showBoundary =
+    deploymentArea &&
+    mode &&
+    !finished &&
+    !scout.open &&
+    !editingLevels &&
+    needsDropZone(cards[selected]);
+  if (showBoundary) drawBoundary();
   let t = state.t || 0;
   const blend = playing ? Math.max(0, Math.min(1, (now - startMs) / lag)) : 1;
   const tick = (prev.t ?? t) + (t - (prev.t ?? t)) * blend;
@@ -1396,14 +1449,16 @@ function draw(now) {
     C.fillText(pos + 1, 0, dy + 5);
     C.restore();
   }
-  if (mouse && mode && !finished)
+  if (mouse && mode && !finished) {
+    const invalid = showBoundary && deploymentArea.blocked(mouse.x, mouse.y);
     ring(
       mouse.x,
       mouse.y,
       cards[selected]?.kind == "spell" ? 3.5 : 0.85,
-      "#fff",
-      "#fff2",
+      invalid ? "#ff3832" : "#fff",
+      invalid ? "#ff23234d" : "#fff2",
     );
+  }
   $("clock").textContent = clock(Math.ceil((11250 - t) * 0.016));
   const score = `${state.stars}:${state.pct}`;
   if (lastScore !== score) {

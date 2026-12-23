@@ -189,6 +189,12 @@ class World:
         return dict(
             id=self.id,
             secret=list(self.secret),
+            # Simulation coordinates already include the three-tile map border.
+            blockers=[
+                [obj["x"], obj["y"], obj["width"] or 1, obj["height"] or 1]
+                for obj in scene["objects"]
+                if obj["blocksDeployment"]
+            ],
             items=self.items,
             cards=self.cards,
             composition=comp,
