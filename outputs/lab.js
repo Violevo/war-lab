@@ -925,7 +925,7 @@ const sound = (() => {
     const now = context.currentTime;
     const key = cue || name;
     if (!buffer || now - lastPlayed.get(key) < interval / 1000) return;
-    if (voices.size >= 12 && gain < 0.5 && (!cue || cue === "hover")) return;
+    if (voices.size >= 12 && gain < 0.5 && !cue) return;
     if (voices.size >= 18) voices.keys().next().value.stop();
     lastPlayed.set(key, now);
     const source = context.createBufferSource();
@@ -957,7 +957,6 @@ const sound = (() => {
 
   // Clip, gain, minimum gap (ms), playback rate, optional maximum length (s).
   const cues = {
-    hover: ["button_click", 0.25, 65, 1.65],
     click: ["button_click", 0.8, 45],
     open: ["ui_gen_popup_large_open", 1.15, 100, 1.12, 0.44],
     close: ["ui_gen_popup_large_close", 1.08, 100, 1.18, 0.42],
@@ -965,7 +964,6 @@ const sound = (() => {
     collapse: ["ui_gen_popup_small_close", 2, 70, 1.1],
     on: ["wall_place_01", 0.35, 50, 1.34],
     off: ["wall_pickup_01", 0.35, 50, 1.05],
-    tick: ["button_click", 0.38, 85, 1.26],
     select: ["sfx_ui_cardcollects_tap_01", 0.28, 65, 1.22, 0.22],
     tab: ["sfx_ui_battleoptions_select", 0.5, 80, 1.25, 0.34],
     apply: ["ui_sp_reward_chosen", 0.6, 180, 1.3, 0.48],
@@ -975,9 +973,6 @@ const sound = (() => {
     hero: ["hero_ui_select_01", 0.4, 65, 1.04, 0.36],
     siege: ["select_balloon_bus", 0.29, 80, 1.2, 0.4],
     activate: ["ui_sp_progress_small", 0.54, 110, 1.2, 0.27],
-    zoomIn: ["button_click", 0.35, 100, 1.42],
-    zoomOut: ["button_click", 0.35, 100, 0.84],
-    pan: ["sfx_ui_cardcollects_fly_01", 0.27, 180, 1.65, 0.19],
     pickup: ["build_pickup_05", 0.27, 95, 1.1],
     place: ["builder_hut_place_02", 0.31, 95, 1.04],
     wall: ["wall_place_01", 0.35, 90],
@@ -988,8 +983,8 @@ const sound = (() => {
     export: ["UI_GoldRush_ButtonTap", 0.52, 160, 1.24, 0.4],
   };
   function ui(cue) {
-    if (cue === "hover" && !$("hoverAudio").checked) return;
-    const [name, gain, interval, rate, duration] = cues[cue] || cues.click;
+    if (!Object.hasOwn(cues, cue)) return;
+    const [name, gain, interval, rate, duration] = cues[cue];
     play(name, gain, interval, rate, duration, cue);
   }
 
@@ -1025,33 +1020,9 @@ const sound = (() => {
     doc.addEventListener("layout-cue", (event) => ui(event.detail));
     const controls =
       "button, input, select, textarea, summary, a[href], [role=button], .inventoryItem, #ref";
-    let hovered,
-      keyboard = false;
-    doc.addEventListener(
-      "pointermove",
-      (event) => {
-        if (event.pointerType === "touch" || event.buttons) return;
-        const target = event.target.closest(controls);
-        if (target === hovered) return;
-        hovered = target;
-        if (target && !target.disabled) ui("hover");
-      },
-      true,
-    );
-    doc.addEventListener("pointerleave", () => {
-      hovered = null;
-    });
-    doc.addEventListener(
-      "keydown",
-      (event) => {
-        keyboard = event.key === "Tab" || event.key.startsWith("Arrow");
-      },
-      true,
-    );
     doc.addEventListener(
       "pointerdown",
       (event) => {
-        keyboard = false;
         if (event.target.matches("select")) ui("expand");
         if (
           event.target.matches(
@@ -1062,9 +1033,6 @@ const sound = (() => {
       },
       true,
     );
-    doc.addEventListener("focusin", (event) => {
-      if (keyboard && event.target.matches(controls)) ui("hover");
-    });
     doc.addEventListener(
       "click",
       (event) => {
@@ -1072,7 +1040,7 @@ const sound = (() => {
         if (!target || target.disabled || target.closest("#deck")) return;
         if (
           target.matches(
-            "input, select, textarea, #mute, #speaker, #inspect, .dialogTitle button",
+            "input, select, textarea, #fit, #zoom, #plus, #minus, [aria-label^=Zoom], #mute, #speaker, #inspect, .dialogTitle button",
           )
         )
           return;
@@ -1102,14 +1070,6 @@ const sound = (() => {
       },
       true,
     );
-    doc.addEventListener("input", (event) => {
-      if (
-        event.target.matches(
-          "input[type=range], input[type=number], input[type=text], input[type=search], input:not([type]), textarea",
-        )
-      )
-        ui("tick");
-    });
     doc.addEventListener(
       "change",
       (event) => {
@@ -1150,11 +1110,6 @@ const sound = (() => {
       setVolume(volume ? 0 : previous);
       if (volume) ui("on");
     };
-    $("hoverAudio").checked = localStorage.warHoverAudio !== "off";
-    $("hoverAudio").onchange = (event) => {
-      localStorage.warHoverAudio = event.target.checked ? "on" : "off";
-    };
-
     if (!window.AudioContext) {
       $("speaker").hidden = true;
       return;

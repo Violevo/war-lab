@@ -362,13 +362,7 @@ test("audio throttles waves, skips repeated state and respects mute", async () =
     handlers.pointerdown.forEach(fn => fn({target:{matches:()=>false}}));
     await Promise.resolve();
     await Promise.resolve();
-    const hover = handlers.pointermove[0];
-    const button = {};
-    hover({ target:{closest:()=>button} });
-    sound.stop(); // A second move inside this control must stay silent.
-    hover({ target:{closest:()=>button} });
-    $("hoverAudio").checked = false;
-    hover({ target:{closest:()=>({})} });
+    for (const cue of ["hover","pan","zoomIn","zoomOut","tick"]) sound.ui(cue);
     sound.ui("hero");
     units[1] = { name: "Dragon" };
     units[2] = { name: "Freeze" };
@@ -390,7 +384,6 @@ test("audio throttles waves, skips repeated state and respects mute", async () =
     sound.deploy({ kind:"troop", source_id:1 });
   })()`);
   assert.deepEqual(Array.from(run("played")), [
-    "button_click",
     "hero_ui_select_01",
     "dragon_deploy_01",
     "freeze_spell_01",

@@ -1849,7 +1849,6 @@
           oy: offsetY,
         };
         c.style.cursor = "grabbing";
-        cue("pan");
         hover = null;
         draw();
       } else if (!hover) return;
@@ -2024,7 +2023,6 @@
       (e) => {
         e.preventDefault();
         if (drag || !e.deltaY) return;
-        cue(e.deltaY < 0 ? "zoomIn" : "zoomOut");
         let r = c.getBoundingClientRect(),
           delta =
             e.deltaY *

@@ -1440,8 +1440,8 @@ field.onpointerdown = (e) => {
     x: e.clientX,
     y: e.clientY,
   };
-  if (press.pan) sound.ui("pan");
-  else if (!cards[selected]?.count || power(cards[selected]))
+  if (press.pan) return;
+  if (!cards[selected]?.count || power(cards[selected]))
     blocked($("deck").children[selected]);
   else {
     deploy(p);
@@ -1470,7 +1470,6 @@ field.onpointerleave = () => {
 field.oncontextmenu = (e) => e.preventDefault();
 field.onwheel = (e) => {
   e.preventDefault();
-  if (e.deltaY) sound.ui(e.deltaY < 0 ? "zoomIn" : "zoomOut");
   let r = field.getBoundingClientRect();
   zoom(
     Math.exp(-e.deltaY * 0.001),

@@ -114,9 +114,7 @@ New artwork builds include sound effects. For an existing installation, run
 `./work/python/python.exe tools/build_sounds.py` from the root with the matching
 local package. Keep `work/sprites/sounds.json` private. Refresh the practice
 tab between attempts. The speaker beside the grid controls the volume for
-this browser. Playback starts after a click, tap or keypress. The saved
-**Hover sounds** switch controls pointer and keyboard focus cues independently
-of clicks, deployment and combat. Both embedded editors share these settings.
+this browser. Playback starts after a click, tap or keypress. Camera movement, hover, focus and typing are silent. Both embedded editors share the volume setting.
 Run the build command above again to add the new clips to an older sound bank.
 
 ### Village scenery
