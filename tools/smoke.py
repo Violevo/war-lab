@@ -191,6 +191,10 @@ def browser_check():
         # The translucent card tray overlaps the bottom of the canvas.
         box = page.locator("section").bounding_box()
         scale = min(box["width"] / 1450, box["height"] / 1090)
+        # The fixture's Town Hall covers the center. A rejected drop must
+        # leave the Queen ready for the first valid placement.
+        field.click(position={"x": box["width"] / 2, "y": box["height"] / 2})
+        page.get_by_text("Deploy outside the red line", exact=True).wait_for()
         field.click(
             position={"x": box["width"] / 2 - 47 * 14 * scale, "y": box["height"] / 2}
         )

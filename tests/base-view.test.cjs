@@ -154,6 +154,35 @@ test("village scenery and the overlapping tray preserve deployment coordinates",
   }
 });
 
+test("deployment merges padded footprints, preserves holes and permits spells", () => {
+  const { run } = viewer();
+  run(`
+    class Path2D {
+      edges = 0;
+      moveTo() {}
+      lineTo() { this.edges++; }
+    }
+    deploymentArea = buildDeploymentArea([[4,4,1,1],[5,4,1,1]]);
+  `);
+  // A pair of adjacent walls pads to one 4 by 3 rectangle.
+  assert.equal(run("deploymentArea.path.edges"), 14);
+  assert.equal(run("deploymentArea.blocked(6.99,5.99)"), true);
+  assert.equal(run("deploymentArea.blocked(7,5)"), false);
+  run(`
+    deploymentArea = buildDeploymentArea([[3,5,1,1],[7,5,1,1],[5,3,1,1],[5,7,1,1]]);
+    mode=2; live=playing=true; selected=0;
+    cards=[{kind:"troop",count:1,source_id:1}];
+    press={};
+    deploy({x:4.5,y:5.5});
+  `);
+  assert.equal(run("queue.length"), 0);
+  assert.equal(run("press.denied"), true);
+  run("deploy({x:5.5,y:5.5})");
+  assert.equal(run("queue.pop().kind"), "troop");
+  run('cards[0].kind="spell"; deploy({x:4.5,y:5.5})');
+  assert.equal(run("queue.pop().kind"), "spell");
+});
+
 test("inspection pans in Solo and restores the prior camera on exit", () => {
   const { run, elements } = viewer();
   run("mode = 2; grid = true; z = 2; ox = 7; oy = 8");
