@@ -1,5 +1,6 @@
 """Check Git's file list for private War Lab artifacts before publication."""
 
+import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
@@ -34,9 +35,8 @@ def private(path):
     return (
         file.suffix in PRIVATE
         or ".sqlite" in file.name
-        or file.name.startswith(
-            (".env", "war-lab-practice", "war-lab-army", "th15-edited", "th15-layout")
-        )
+        or file.name.startswith((".env", "war-lab-practice", "war-lab-army"))
+        or re.match(r"th[0-9]+-(edited|layout)", file.name) is not None
         or file.as_posix() == "outputs/editor.html"
         or (file.parts[0] == "work" and (len(file.parts) != 2 or file.suffix != ".py"))
         or file.parts[:2] in {("outputs", "backups"), ("outputs", "runs")}

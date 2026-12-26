@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>War Lab · TH15 layout editor</title>
+  /><title>War Lab · Home Village layout editor</title>
   <style>
     @font-face {
       font-family: "Lilita One";
@@ -211,6 +211,11 @@
       cursor: zoom-in;
       margin-top: 9px;
     }
+    #townHall {
+      width: auto;
+      margin: 0;
+      font: 18px var(--display);
+    }
     #status {
       font-size: 12px;
       color: #ffe8c3;
@@ -301,7 +306,7 @@
     }
   </style>
   <header>
-    <strong>◆ TH15</strong>
+    <select id="townHall" aria-label="Defender Town Hall"></select>
     <h1>Layout editor</h1>
     <small>Ground grid</small><span id="status"></span><span class="push"></span
     ><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button
@@ -398,7 +403,8 @@
           accepts JSON or a previously saved editor HTML file.
         </p>
         <div class="row">
-          <button id="reset">Restore original layout</button
+          <button id="blank">Clear to Town Hall</button>
+          <button id="reset">Restore TH15 Citadel</button
           ><button id="data">JSON ↓</button
           ><button id="load">Open layout</button>
         </div>
@@ -1327,6 +1333,18 @@
       Ball: "Air Bomb",
       Skel: "Skeleton Trap",
       Tor: "Tornado Trap",
+      Multi: "Multi Archer Tower",
+      Rico: "Ricochet Cannon",
+      Gear: "Multi Gear Tower",
+      Fire: "Firespitter",
+      Help: "Helper Hut",
+      Craft: "Crafting Station",
+      Revenge: "Revenge Tower",
+      SWiz: "Super Wizard Tower",
+      Guard: "Guardian Building",
+      Spike: "Spiky Tower",
+      Crack: "Firecracker Tower",
+      Giga: "Giga Bomb",
       Dec: "Decoration",
     });
     const base = seed.original,
@@ -1337,7 +1355,72 @@
       undo = [],
       redo = [],
       sizes = Object.fromEntries(base[1].map(([k, n]) => [k, n]));
-    Object.assign(sizes, { SB: 3, Tesla: 2, Giant: 2, Tor: 1 });
+    Object.assign(sizes, {
+      Pet: 2,
+      SB: 3,
+      Tesla: 2,
+      Giant: 2,
+      Tor: 1,
+      Multi: 3,
+      Rico: 3,
+      Gear: 3,
+      Fire: 3,
+      Help: 3,
+      Craft: 3,
+      Revenge: 3,
+      SWiz: 3,
+      Guard: 3,
+      Spike: 3,
+      Crack: 3,
+      Giga: 2,
+    });
+    // The portable editor also works offline without the local database.
+    const unlock = {
+      Inf: 10,
+      EA: 11,
+      Tor: 11,
+      Shop: 12,
+      Sc: 13,
+      BH: 14,
+      Sp: 15,
+      Mono: 15,
+      Multi: 16,
+      Rico: 16,
+      Gear: 17,
+      Fire: 17,
+      Giga: 17,
+      Revenge: 18,
+      SWiz: 18,
+      Craft: 19,
+      Guard: 19,
+      Spike: 19,
+      Crack: 19,
+    };
+    let townHall = 15;
+    for (let n = 9; n <= 19; n++) $("townHall").add(new Option("TH" + n, n));
+    function lockedBuildings() {
+      return [
+        ...new Set(
+          B.filter(([k]) => unlock[k] > townHall).map(([k]) => names[k]),
+        ),
+      ];
+    }
+    function setHall(th) {
+      if (!Number.isInteger(th) || th < 9 || th > 19)
+        throw Error("Invalid Town Hall");
+      townHall = th;
+      $("townHall").value = th;
+      document.title = "War Lab · TH" + th + " layout editor";
+      for (const option of $("kind").options)
+        option.disabled = unlock[option.value] > th;
+      if (unlock[$("kind").value] > th) choose("AT");
+    }
+    $("townHall").onchange = () => {
+      const before = pack();
+      setHall(+$("townHall").value);
+      if (townHall !== 15) withoutReference();
+      commit(before);
+    };
     let offsetX = 0,
       offsetY = 0,
       tx = 0,
@@ -1369,9 +1452,15 @@
       return a;
     }
     const pack = (window.pack = () =>
-      JSON.stringify([[...W].map((v) => v.split(",").map(Number)), B, edge]));
-    function unpack(a) {
+      JSON.stringify([
+        [...W].map((v) => v.split(",").map(Number)),
+        B,
+        edge,
+        townHall,
+      ]));
+    function unpack(a, fallback = 15) {
       migrate(a);
+      setHall(a.length === 4 ? a[3] : fallback);
       edge = a[2];
       W = new Set(a[0].map((p) => p.join(",")));
       B = a[1].map((b) => b.slice());
@@ -1483,7 +1572,22 @@
     const color = (k) =>
       k == "TH"
         ? "#d4b6ff"
-        : ["Inf", "X", "Mono", "EA", "Sc", "Sp"].includes(k)
+        : [
+              "Inf",
+              "X",
+              "Mono",
+              "EA",
+              "Sc",
+              "Sp",
+              "Multi",
+              "Gear",
+              "Rico",
+              "Fire",
+              "SWiz",
+              "Revenge",
+              "Spike",
+              "Crack",
+            ].includes(k)
           ? "#ffa185"
           : ["GS", "ES", "DE", "GM", "EC", "Dr"].includes(k)
             ? "#a0cda7"
@@ -1690,6 +1794,7 @@
       $("size").value = n;
     }
     choose("AT");
+    setHall(townHall);
     $("kind").onchange = () => choose($("kind").value);
     function note(s = "") {
       if (s && s !== $("msg").textContent) cue("blocked");
@@ -1738,8 +1843,14 @@
       $("flat").classList.toggle("on", !iso);
       for (let e of $("tools").children)
         e.classList.toggle("on", e.dataset.t === tool);
+      const locked = lockedBuildings();
+      if (locked.length)
+        $("status").textContent = "Unavailable · " + locked.join(", ");
+      else if ($("status").textContent.startsWith("Unavailable"))
+        $("status").textContent = "";
       $("legend").replaceChildren();
       for (let k in names) {
+        if (unlock[k] > townHall) continue;
         let el = document.createElement("button");
         el.innerHTML =
           '<b style="color:' +
@@ -2055,7 +2166,7 @@
     $("minus").onclick = () => zoom(z / 1.35);
     function download(blob, name) {
       let a = document.createElement("a");
-      a.download = "TH15-" + name;
+      a.download = "TH" + townHall + "-" + name;
       a.href = URL.createObjectURL(blob);
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
@@ -2100,6 +2211,19 @@
       hover = h;
       draw();
     };
+    $("blank").onclick = () => {
+      if (
+        !confirm(
+          "Clear this layout except for the Town Hall? You can undo this.",
+        )
+      )
+        return;
+      const old = pack();
+      unpack([[], [["TH", 4, 20, 20]], 1, townHall]);
+      withoutReference();
+      setTool("Move");
+      commit(old);
+    };
     $("reset").onclick = () => {
       if (confirm("Restore the original layout? You can undo this.")) {
         let old = pack();
@@ -2118,9 +2242,11 @@
           saved = raw.match(
             /<script type="application\/json" id="seed">([^<]+)/i,
           );
-        let [walls, objects, border] = migrate(
-          saved ? JSON.parse(saved[1]).current : JSON.parse(raw),
-        );
+        const layout = saved ? JSON.parse(saved[1]).current : JSON.parse(raw);
+        if (!Array.isArray(layout) || ![2, 3, 4].includes(layout.length))
+          throw Error();
+        let [walls, objects, border, th = townHall] = migrate(layout);
+        setHall(th);
         if (border !== 0 && border !== 1) throw Error();
         edge = border;
         if (!Array.isArray(walls) || !Array.isArray(objects)) throw Error();
@@ -2150,6 +2276,7 @@
             throw Error();
           B.push(b);
         }
+        if (townHall !== 15) withoutReference();
         setTool("Move");
         commit(old);
       } catch {
@@ -2161,7 +2288,8 @@
     new ResizeObserver(resize).observe(view);
     $("ref").onload = draw;
     resize();
-    if ($("ref").complete && !$("ref").naturalWidth) withoutReference();
+    if (townHall !== 15 || ($("ref").complete && !$("ref").naturalWidth))
+      withoutReference();
     ui();
   </script>
 </html>

@@ -62,8 +62,8 @@
 *.sqlite3*
 War-Lab-practice*.json
 War-Lab-army*.json
-TH15-layout*.json
-TH15-edited*.html
+TH[0-9]*-layout*.json
+TH[0-9]*-edited*.html
 # Reviewed screenshots of the schematic UI, without package assets.
 !/docs/images/deployment-map.png
 !/docs/images/layout-editor.png

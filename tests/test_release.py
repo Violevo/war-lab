@@ -25,6 +25,8 @@ class RequestTests(unittest.TestCase):
             "docs/images/battle.png",
             "War-Lab-practice (2).json",
             "practice.sqlite-wal",
+            "TH9-edited.html",
+            "TH19-layout (1).json",
         ):
             with self.subTest(path=path):
                 self.assertTrue(check_release.private(path))
