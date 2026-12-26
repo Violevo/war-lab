@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 from threading import Lock
 
-from town_halls import HALLS, check_hall
+from town_halls import HALLS, check_hall, starter_army, starter_layout
 from records import ROOT, dump, fetch, identity, listing, require, save
 
 batch_lock = Lock()
@@ -95,7 +95,7 @@ def validate_settings(cfg):
     )
 
 
-def configure(p):
+def configure(p, library=None):
     require(
         isinstance(p, dict)
         and set(p)
@@ -121,10 +121,11 @@ def configure(p):
         cfg["layout"] = dump(a)
     th = check_hall(cfg.get("defenderTownHall", 15))
     cfg.setdefault("title", f"TH{th} · Citadel")
-    cfg.setdefault("attacker", {"townHall": 15, "wardenMode": "air"})
+    cfg.setdefault("attacker", {"townHall": th, "wardenMode": "air"})
     validate_settings(cfg)
-    if not cfg.get("layout"):
-        require(th == 15, "Supply a layout for this Town Hall")
+    if not cfg.get("layout") and th != 15:
+        template = json.loads((ROOT / "village.json").read_text())["boards"][0]["items"]
+        cfg["layout"] = dump(starter_layout(th, template))
     if "levels" not in cfg:
         cfg["levels"] = (
             {}
@@ -132,7 +133,12 @@ def configure(p):
             else json.loads((ROOT / "reference-levels.json").read_text())
         )
     if not cfg.get("army"):
-        cfg["army"] = json.loads((ROOT / "army.json").read_text())
+        attack_th = cfg["attacker"]["townHall"]
+        if th != 15 and attack_th in HALLS and attack_th != 15:
+            cfg["army"] = starter_army(attack_th, library)
+            cfg.setdefault("armyName", f"TH{attack_th} · Dragons")
+        else:
+            cfg["army"] = json.loads((ROOT / "army.json").read_text())
     return cfg
 
 
@@ -280,7 +286,7 @@ def handle(h, p, World):
             )
         )
     if op == "setup":
-        cfg = configure(p.get("config", {}))
+        cfg = configure(p.get("config", {}), h.server.army_library)
         w = World()
         w.prepare(h, cfg)
         return dict(

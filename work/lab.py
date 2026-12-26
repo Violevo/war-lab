@@ -10,7 +10,7 @@ import threading
 import traceback
 from urllib.parse import urlsplit
 
-from town_halls import apply_levels, HIDDEN, keys, profile
+from town_halls import HIDDEN, apply_levels, dragon_drill, keys, profile
 from setup import E, W, adb, boot, serial
 
 sys.path.insert(0, str(W.parent / "outputs"))
@@ -96,7 +96,9 @@ class World:
 
     def prepare(self, h, p):
         self.close()
-        p = toolkit.configure({k: v for k, v in p.items() if k != "planId"})
+        p = toolkit.configure(
+            {k: v for k, v in p.items() if k != "planId"}, h.server.army_library
+        )
         author = p["attacker"]
         th = p.get("defenderTownHall", 15)
         _, caps = profile(th)
@@ -320,6 +322,11 @@ class PracticeViewer(serve.Viewer):
         if not local_request(self.headers):
             return self.send_error(403, "Use the local War Lab origin")
         path = urlsplit(self.path).path
+        if match := re.fullmatch(r"/example-orders/(9|1[0-9])", path):
+            th = int(match[1])
+            return self.json(
+                read(D / "recommended.json") if th == 15 else dragon_drill(th)
+            )
         files = {
             "/reference-levels": D / "reference-levels.json",
             "/lab": D / "war.html",

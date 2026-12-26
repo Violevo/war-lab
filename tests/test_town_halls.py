@@ -45,7 +45,11 @@ class DefenderSettings(unittest.TestCase):
         for th in range(9, 20):
             attacker = dict(townHall=12, wardenMode="ground")
             setup = toolkit.configure(
-                dict(layout=[*self.layout, th], attacker=attacker)
+                dict(
+                    layout=[*self.layout, th],
+                    attacker=attacker,
+                    army={"format_version": 2},
+                )
             )
             self.assertEqual(setup["defenderTownHall"], th)
             self.assertEqual(setup["attacker"], attacker)
@@ -57,7 +61,9 @@ class DefenderSettings(unittest.TestCase):
         for th in (8, 20, True, 15.0, 14):
             with self.subTest(th=th), self.assertRaises(ValueError):
                 toolkit.configure(dict(defenderTownHall=th, layout=[*self.layout, 15]))
-        cfg = toolkit.configure(dict(defenderTownHall=9, layout=self.layout))
+        cfg = toolkit.configure(
+            dict(defenderTownHall=9, layout=self.layout, army={"format_version": 2})
+        )
         self.assertEqual(cfg["defenderTownHall"], 9)
 
     def test_overrides_cannot_change_hall_or_exceed_unlocks(self):
@@ -75,3 +81,14 @@ class DefenderSettings(unittest.TestCase):
             halls.apply_levels(
                 [dict(key="Inferno Tower", x=1, y=1, level=1)], 9, caps, {}
             )
+
+
+class Examples(unittest.TestCase):
+    def test_drills_only_use_available_cards(self):
+        for th in set(halls.HALLS) - {15}:
+            orders = toolkit.normalize(halls.dragon_drill(th))
+            cards = {order["source_id"] for order in orders}
+            self.assertEqual("Grand Warden" in cards, th >= 11)
+            self.assertEqual(4000052 in cards, th >= 12)
+            self.assertEqual("Royal Champion" in cards, th >= 13)
+            self.assertEqual(orders[-1]["second"], 27.008)
