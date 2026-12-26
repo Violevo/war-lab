@@ -63,6 +63,7 @@ def main():
     sub = p.add_subparsers(dest="op", required=True)
     s = sub.add_parser("setup")
     s.add_argument("--layout")
+    s.add_argument("--defender-th", type=int, choices=range(9, 20), metavar="9–19")
     s.add_argument("--army")
     s.add_argument("--config")
     s.add_argument("--items", action="store_true")
@@ -99,6 +100,8 @@ def main():
         return dict(schema=1, runs=runs, setups=setups)
     if a.op == "setup":
         cfg = load(a.config) if a.config else {}
+        if a.defender_th is not None:
+            cfg["defenderTownHall"] = a.defender_th
         if a.layout:
             cfg.update(
                 layout=Path(a.layout).read_text("utf-8-sig"), title=Path(a.layout).stem

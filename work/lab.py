@@ -10,6 +10,7 @@ import threading
 import traceback
 from urllib.parse import urlsplit
 
+from town_halls import apply_levels, HIDDEN, keys, profile
 from setup import E, W, adb, boot, serial
 
 sys.path.insert(0, str(W.parent / "outputs"))
@@ -28,21 +29,19 @@ from prepare_game import DATA, DEFAULT_BUNDLE, matching_database, ready_bundle
 D = W.parent / "outputs"
 lock = threading.RLock()
 default = read(D / "request.json")
-profile = read(D / "defender.json")
-army = read(D / "army.json")
+reference = read(D / "defender.json")
 
 
 def estimated(doc, seed):
     import random
-
-    from village_editor import _preview_levels
 
     rng = random.Random(seed)
     sizes = {
         v["name"]: v["width"]
         for v in read(E / "village-viewer/preview-types.json").values()
     }
-    levels = _preview_levels(15)
+    hall = next(o for o in doc["boards"][0]["items"] if o["key"] == "Town Hall")
+    counts, levels = profile(hall["level"])
     doc = copy.deepcopy(doc)
     items = doc["boards"][0]["items"]
     occupied = set()
@@ -52,18 +51,9 @@ def estimated(doc, seed):
 
     for o in items:
         occupied.update(space(o["x"], o["y"], sizes[o["key"]]))
-    for key, total in [
-        ("Hidden Tesla", 5),
-        ("Tornado Trap", 1),
-        ("Giant Bomb", 7),
-        ("Seeking Air Mine", 8),
-        ("Air Bomb", 7),
-        ("Skeleton Trap", 4),
-        ("Spring Trap", 9),
-        ("Bomb", 8),
-    ]:
+    for key in HIDDEN:
         n = sizes[key]
-        total -= sum(o["key"] == key for o in items)
+        total = counts.get(key, 0) - sum(o["key"] == key for o in items)
         if total <= 0:
             continue
         options = [
@@ -74,7 +64,6 @@ def estimated(doc, seed):
         ]
         rng.shuffle(options)
         if key == "Tornado Trap":
-            hall = next(o for o in items if o["key"] == "Town Hall")
             options.sort(
                 key=lambda v: (
                     (v[0] - hall["x"] - 2) ** 2
@@ -107,40 +96,32 @@ class World:
 
     def prepare(self, h, p):
         self.close()
-        author = p.get("attacker", read(D / "attacker.json"))
-        toolkit.validate_settings(dict(p, attacker=author))
+        p = toolkit.configure({k: v for k, v in p.items() if k != "planId"})
+        author = p["attacker"]
+        th = p.get("defenderTownHall", 15)
+        _, caps = profile(th)
         self.notes = []
-        req = default.copy()
+        req = dict(default, th=th)
         if p.get("layout"):
-            doc, self.notes = convert(Text(p["layout"]), profile)
-            req["document"] = doc
-        req["document"] = copy.deepcopy(req["document"])
-        levels = p.get(
-            "levels", {} if p.get("layout") else read(D / "reference-levels.json")
-        )
-        catalog = read(W / "sprites/levels.json")
-        remaining = set(levels)
-        for obj in req["document"]["boards"][0]["items"]:
-            key = f"{obj['x']},{obj['y']}"
-            if key not in levels:
-                continue
-            lv = levels[key]
-            kind = obj["key"]
-            check(
-                type(lv) is int
-                and (
-                    lv == obj["level"]
-                    or (kind != "Town Hall" and str(lv) in catalog.get(kind, {}))
-                ),
-                f"Unsupported {kind} level at {key}",
+            # Legacy TH15 imports used the fixture estimates, including level-one traps.
+            defaults = (
+                reference
+                if th == 15
+                else dict(
+                    th=th,
+                    levels={
+                        code: caps[name] for code, name in keys.items() if name in caps
+                    },
+                )
             )
-            obj["level"] = lv
-            remaining.remove(key)
-        check(not remaining, "Unknown level coordinates " + str(sorted(remaining)[:3]))
+            req["document"], self.notes = convert(Text(p["layout"]), defaults)
+        else:
+            req["document"] = copy.deepcopy(default["document"])
+        apply_levels(req["document"]["boards"][0]["items"], th, caps, p["levels"])
         req["defenseSeed"] = p.get("seed", 101)
         if p.get("hidden"):
             req["document"] = estimated(req["document"], req["defenseSeed"])
-        req["composition"] = merge_castle_spells(p.get("army") or army)
+        req["composition"] = merge_castle_spells(p["army"])
         if req["composition"].get("castle", {}).get("spells"):
             req["composition"]["castle"] = {
                 "units": req["composition"]["castle"].get("units", [])
@@ -171,21 +152,7 @@ class World:
             raise ValueError(
                 "Choose a Home Village army with playable troop or hero cards."
             )
-        self.secret = {
-            i
-            for i, b in enumerate(self.items)
-            if b["key"] == "Hidden Tesla"
-            or b["key"]
-            in (
-                "Bomb",
-                "Air Bomb",
-                "Giant Bomb",
-                "Spring Trap",
-                "Skeleton Trap",
-                "Tornado Trap",
-                "Seeking Air Mine",
-            )
-        }
+        self.secret = {i for i, obj in enumerate(self.items) if obj["key"] in HIDDEN}
         self.results = []
         return dict(
             id=self.id,
@@ -201,6 +168,8 @@ class World:
             composition=comp,
             seed=req["defenseSeed"],
             th=author["townHall"],
+            defenderTownHall=th,
+            maxLevels=caps,
         )
 
     def compile(self, plan):

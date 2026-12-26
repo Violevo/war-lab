@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from threading import Lock
 
+from town_halls import HALLS, check_hall
 from records import ROOT, dump, fetch, identity, listing, require, save
 
 batch_lock = Lock()
@@ -99,27 +100,37 @@ def configure(p):
         isinstance(p, dict)
         and set(p)
         <= set(
-            "layout army attacker seed hidden title armyName levels confirmed".split()
+            "layout army attacker seed hidden title armyName levels confirmed defenderTownHall".split()
         ),
         "Unexpected setup field",
     )
-    cfg = dict(
-        title="TH15 · Citadel",
-        attacker={"townHall": 15, "wardenMode": "air"},
-        seed=101,
-        hidden=False,
-    )
+    cfg = dict(seed=101, hidden=False)
     cfg.update(p)
-    validate_settings(cfg)
-    if "levels" not in cfg and not cfg.get("layout"):
-        cfg["levels"] = json.loads((ROOT / "reference-levels.json").read_text())
     if cfg.get("layout"):
-        cfg.setdefault("levels", {})
         a = cfg["layout"]
         if isinstance(a, str):
             m = re.search(r'<script type="application/json" id="seed">([^<]+)', a, re.I)
             a = json.loads(m[1])["current"] if m else json.loads(a)
+        require(isinstance(a, list) and len(a) in (2, 3, 4), "Expected editor layout")
+        if len(a) == 4:
+            th = check_hall(a[3])
+            require(
+                cfg.setdefault("defenderTownHall", th) == th,
+                "Layout and defender Town Halls differ",
+            )
         cfg["layout"] = dump(a)
+    th = check_hall(cfg.get("defenderTownHall", 15))
+    cfg.setdefault("title", f"TH{th} · Citadel")
+    cfg.setdefault("attacker", {"townHall": 15, "wardenMode": "air"})
+    validate_settings(cfg)
+    if not cfg.get("layout"):
+        require(th == 15, "Supply a layout for this Town Hall")
+    if "levels" not in cfg:
+        cfg["levels"] = (
+            {}
+            if cfg.get("layout")
+            else json.loads((ROOT / "reference-levels.json").read_text())
+        )
     if not cfg.get("army"):
         cfg["army"] = json.loads((ROOT / "army.json").read_text())
     return cfg
@@ -229,6 +240,7 @@ def handle(h, p, World):
 
         return dict(
             api=1,
+            defenderTownHalls=list(HALLS),
             game=GAME["version"],
             build=GAME["build"],
             enginePin=GAME["engine"],
@@ -274,6 +286,7 @@ def handle(h, p, World):
         return dict(
             setup=save("setup", cfg),
             objects=len(w.items),
+            defenderTownHall=cfg.get("defenderTownHall", 15),
             cards=w.cards,
             notes=w.notes,
             **({"items": w.items} if p.get("items") else {}),

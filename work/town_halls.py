@@ -127,3 +127,22 @@ def limits(th, halls, buildings):
 @cache
 def profile(th):
     return limits(th, *tables())
+
+
+def apply_levels(items, th, caps, overrides):
+    remaining = set(overrides)
+    for obj in items:
+        tile = f"{obj['x']},{obj['y']}"
+        name = obj["key"]
+        if name not in caps:
+            raise ValueError(f"{name} at {tile} is unavailable at TH{th}")
+        level = overrides.get(tile, obj["level"])
+        minimum = th if name == "Town Hall" else 1
+        if type(level) is not int or not minimum <= level <= caps[name]:
+            raise ValueError(
+                f"Unsupported {name} level at {tile} for TH{th} (expected {minimum}–{caps[name]})"
+            )
+        obj["level"] = level
+        remaining.discard(tile)
+    if remaining:
+        raise ValueError("Unknown level coordinates " + str(sorted(remaining)[:3]))

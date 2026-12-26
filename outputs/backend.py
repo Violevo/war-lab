@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "work"))
 from instance import WEB
-from town_halls import keys
+from town_halls import check_hall, keys
 
 D = Path(__file__).resolve().parent
 W = D.parent / "work"
@@ -38,7 +38,12 @@ def convert(path, profile):
     raw = path.read_text("utf-8-sig")
     match = re.search(r'<script type="application/json" id="seed">([^<]+)', raw, re.I)
     data = json.loads(match[1])["current"] if match else json.loads(raw)
-    check(isinstance(data, list) and len(data) in (2, 3), "Expected editor layout")
+    check(isinstance(data, list) and len(data) in (2, 3, 4), "Expected editor layout")
+    if len(data) == 4:
+        check(
+            check_hall(data[3]) == profile["th"],
+            "Layout and defender Town Halls differ",
+        )
     w, b = data[:2]
     check(
         isinstance(w, list) and isinstance(b, list), "Expected wall and building lists"
