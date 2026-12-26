@@ -89,6 +89,16 @@ class ProvisionTests(unittest.TestCase):
         (art / "motion_1.webp").write_bytes(b"walk")
         self.assertFalse(dep.art_ok())
         (art / "model_28000001.webp").write_bytes(b"model")
+        self.assertFalse(dep.art_ok())  # Old TH15-only artwork.
+        (art / "levels.json").write_text(
+            json.dumps(
+                {
+                    "Wall": {"20": "missing"},
+                    "Town Hall": {"19": "missing"},
+                    "Firecracker Tower": {"2": "missing"},
+                }
+            )
+        )
         self.assertTrue(dep.art_ok())
 
     def test_managed_tool_corruption_is_detected(self):

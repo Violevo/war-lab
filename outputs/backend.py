@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "work"))
 from instance import WEB
+from town_halls import keys
 
 D = Path(__file__).resolve().parent
 W = D.parent / "work"
@@ -31,54 +32,6 @@ def write(p, v):
 def check(b, reason):
     if not b:
         raise ValueError(reason)
-
-
-keys = dict(
-    TH="Town Hall",
-    Inf="Inferno Tower",
-    X="X-Bow",
-    Mono="Monolith",
-    EA="Eagle Artillery",
-    CC="Clan Castle",
-    Sc="Scattershot",
-    Wiz="Wizard Tower",
-    AT="Archer Tower",
-    AD="Air Defense",
-    BT="Bomb Tower",
-    Can="Cannon",
-    Sp="Spell Tower",
-    Air="Air Sweeper",
-    H="Builders Hut",
-    Mo="Mortar",
-    F="EmptyHeroFlag",
-    GS="Gold Storage",
-    ES="Elixir Storage",
-    DE="Dark Elixir Storage",
-    GM="Gold Mine",
-    EC="Elixir Collector",
-    Dr="Dark Elixir Drill",
-    Camp="Army Camp",
-    Lab="Laboratory",
-    Pet="BOBs Hut",
-    BS="Blacksmith",
-    Bar="Barracks",
-    DB="Dark Barracks",
-    Hall="Hero Hall",
-    Shop="Siege Workshop",
-    SF="Spell Factory",
-    DS="Dark Spell Factory",
-    BH="Pet House",
-    SB="Squad Barracks",
-    Tesla="Hidden Tesla",
-    Bomb="Bomb",
-    Giant="Giant Bomb",
-    Spring="Spring Trap",
-    Mine="Seeking Air Mine",
-    Ball="Air Bomb",
-    Skel="Skeleton Trap",
-    Tor="Tornado Trap",
-    Wall="Wall",
-)
 
 
 def convert(path, profile):

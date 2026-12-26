@@ -249,7 +249,14 @@ def art_ok():
         return False
     try:
         catalog = json.loads((folder / "levels.json").read_bytes())
-        if not catalog.get("Wall"):
+        if not all(
+            str(level) in catalog.get(name, {})
+            for name, level in (
+                ("Town Hall", 19),
+                ("Wall", 20),
+                ("Firecracker Tower", 2),
+            )
+        ):
             return False
         motion = json.loads((folder / "motion.json").read_bytes())
         if not motion.get("sheets") or not motion.get("models"):
