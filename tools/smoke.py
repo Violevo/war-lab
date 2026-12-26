@@ -76,6 +76,48 @@ def exercise():
     if len(single["ok"]) != 1 or single["ok"][0] is False:
         raise RuntimeError("Single practice input rejected")
     post("close", id=sid)
+    replay(sid, saved, run)
+
+
+def exercise_halls():
+    art = agent.load(ROOT / "work/sprites/levels.json")
+    seen = set()
+    for th in range(9, 20):
+        setup = agent.call("setup", config=dict(defenderTownHall=th))
+        cfg = agent.call("get", kind="setup", id=setup["setup"])
+        if agent.call("setup", config=cfg)["setup"] != setup["setup"]:
+            raise RuntimeError(f"TH{th} setup changed on round trip")
+        session = post("prepare", **cfg)
+        (hall,) = [i for i in session["items"] if i["key"] == "Town Hall"]
+        if (hall["level"], session["defenderTownHall"], session["th"]) != (th, th, th):
+            raise RuntimeError(f"TH{th} profile mismatch")
+        if session["fingerprint"] in seen:
+            raise RuntimeError(f"TH{th} reused another setup")
+        seen.add(session["fingerprint"])
+        estimated = post("prepare", **dict(cfg, hidden=True))
+        hidden = [estimated["items"][i] for i in estimated["secret"]]
+        if any(i["key"] == "Giga Bomb" for i in hidden) != (th >= 17) or any(
+            i["key"] == "Tornado Trap" for i in hidden
+        ) != (th >= 11):
+            raise RuntimeError(f"TH{th} traps do not match unlocks")
+        for item in estimated["items"]:
+            if str(item["level"]) not in art[item["key"]]:
+                raise RuntimeError(f"TH{th} missing artwork for {item}")
+        with urllib.request.urlopen(
+            f"{launch.URL[:-4]}/example-orders/{th}"
+        ) as response:
+            orders = json.load(response)
+        (run,) = agent.call("batch", setup=setup["setup"], plans=[orders])
+        if not run.get("run"):
+            raise RuntimeError((th, run))
+        plan = agent.call("publish", run=run["run"], name=f"TH{th} rehearsal")
+        session = post("prepare", **cfg)
+        saved = next(v for v in session["plans"] if v["id"] == plan["id"])
+        print(f"TH{th} · {len(hidden)} hidden estimates · ", end="", flush=True)
+        replay(session["id"], saved, run)
+
+
+def replay(sid, saved, run):
     state = post("start", id=sid)
     accepted = unconfirmed = 0
     for tick, group in groupby(saved["plan"], key=lambda a: a["tick"]):
@@ -278,5 +320,7 @@ if __name__ == "__main__":
             launch.running(__file__, "--server", folder),
         ):
             exercise()
+            if "--halls" in sys.argv:
+                exercise_halls()
             if "--browser" in sys.argv:
                 browser_check()
