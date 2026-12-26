@@ -11,12 +11,12 @@ function Invoke-WarLab { & .\work\python\python.exe .\outputs\agent.py @args }
 $setup = Invoke-WarLab setup | ConvertFrom-Json
 $setup.cards
 $runs = Invoke-WarLab batch $setup.setup outputs/recommended.json --sweep 21 second 9 11 13 | ConvertFrom-Json
-$runs | Format-Table index,seed,stars,pct,accepted,run,error
+$runs | Format-Table index,seed,stars,pct,accepted,unconfirmed,run,error
 Invoke-WarLab get run $runs[1].run --field frames.3750.pct
 Invoke-WarLab list
 ~~~
 
-The example changes only the Blimp launch time. Index 21 refers to the original file's zero-based order position. Each result preserves the input index. Select the run yourself. Publishing makes it available in **Plans** on this computer. It sends nothing externally.
+The example changes only the Blimp launch time. To run the original once without a CLI, choose **Plans → Run and open example**. Index 21 refers to the original file's zero-based order position. Each result preserves the input index. Select the run yourself. Publishing makes it available in **Plans** on this computer. It sends nothing externally.
 
 ~~~powershell
 Invoke-WarLab publish $runs[1].run "Left entry" --note "Deploy the Blimp at 0:11."
@@ -39,8 +39,8 @@ A plan is an array of orders. This minimal example spends one Dragon.
 
 Use the exact card source_id type. Kinds include troop, hero, spell, siege, castle, hero_ability and siege_release. Activations reuse their deployed unit ID and can omit x and y. Count defaults to one. Deployments use integer simulation tiles 0–49, with the editor origin at (3,3). Screen left is near (1,48), top near (1,1). Use elapsed second or tick, with 16 ms per tick and 11250 ticks per battle. Seconds round up to the next tick. Orders are sorted stably. Use tick alone when editing a normalized order to avoid conflicts.
 
-- Batch accepts multiple files or a JSON object with a plans array. Optional --sweep changes one order's second, tick, count, x or y over explicit integer values. Optional --hidden --seeds 101 102 103 adds estimated missing defenses. Seeds alone preserve the setup's hidden flag. Up to 256 battles per call.
-- Results include stars, destruction percentage, accepted commands, observed end tick and progress. Tick is when the worker observed the result, not an exact clear time. Failed orders return errors, not scores. Only fully applied runs can be published. For order errors, inputOrders gives zero-based indices in your original array. Compilation and native failures also include sortedOrders in chronological order. The stage field identifies input, compile or native rejection.
+- Batch accepts multiple files or a JSON object with a plans array. Optional --sweep changes one order's second, tick, count, x or y over explicit integer values. Optional --hidden --seeds 101 102 103 adds estimated missing defenses. Seeds alone preserve the setup's hidden flag. Use at most 256 battles per call, 1,000 commands per plan and 100 commands per tick. Counts expand before these limits are checked. Seeds must be integers from 0 through 99999.
+- Results include stars, destruction percentage, accepted commands, observed end tick and progress. Tick is when the worker observed the result, not an exact clear time. Invalid, rejected or unreached orders return errors without a score. Only complete runs without rejections can be published. The `accepted` count includes queued commands. Its `unconfirmed` subset counts commands without an individual receipt, including multi-command waves on the same tick. Older runs may lack this field. For order errors, inputOrders gives zero-based indices in your original array. Compilation and native failures also include sortedOrders in chronological order. The stage field identifies input, compile or native rejection.
 - Default checkpoint ticks represent 60, 90, 120 and 150 seconds. Override with --ticks followed by up to 32 integers. Only reached checkpoints are retained. To diagnose a failure use `get run RUN_ID --field frames.3750`. Actors begin with ID, type, x, y, HP and max HP. Divide x and y by 512 for tiles. Damaged building rows contain item index, HP and max HP. Use --field plan to retrieve replayable orders. Redirect to a file with PowerShell 7 for reuse.
 - Runs, setups, checkpoints and published plans persist in practice.sqlite. Identical records reuse IDs. No model is called by simulation or practice. Local HTTP clients can POST JSON to /lab/agent using the operations in agent.py. Batch evaluation uses an independent native session and leaves browser practice intact. Avoid simultaneous browser practice tabs.
 - Current limitations include inferred TH15 defender levels, guessed hidden placements and approximate visuals. Guided input can introduce small timing differences when multiple different cards are due on the same tick. Use Watch for exact scheduled playback. A simulated triple is conditional on the setup.

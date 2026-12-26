@@ -51,7 +51,12 @@ function viewer() {
     },
   });
   const run = (code) => vm.runInContext(code, env);
-  for (const file of ["lab.js", "ui/battlefield.js", "ui/levels.js"])
+  for (const file of [
+    "lab.js",
+    "ui/battlefield.js",
+    "ui/levels.js",
+    "ui/deployment-map.js",
+  ])
     run(readFileSync("outputs/" + file, "utf8"));
   run(`
     session = {};
@@ -66,6 +71,24 @@ function viewer() {
   `);
   return { run, images, elements };
 }
+
+test("the deployment map uses tile centers and never plots powers or hidden items", () => {
+  const { run } = viewer();
+  assert.deepEqual(
+    Array.from(run("mapTile({kind:'hero', x:1, y:48})")),
+    [-658, 0],
+  );
+  assert.equal(run("mapTime({tick:438})"), "0:07.008");
+  assert.equal(
+    run("mapMarkers([{kind:'hero_ability', x:1,y:48},{kind:'siege_release'}])"),
+    "",
+  );
+  const terrain = run(
+    "mapTerrain([...layoutItems,{key:'Hidden Tesla',secret:true}])",
+  );
+  assert.match(terrain, /Wall · Level 15/);
+  assert.doesNotMatch(terrain, /Tesla|NaN/);
+});
 
 test("live walls match the preview mask and origin, ignoring unapplied levels", () => {
   const { run, images, elements } = viewer();

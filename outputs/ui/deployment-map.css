@@ -1,0 +1,229 @@
+/* A schematic review can be inspected independently of the live canvas. */
+#deploymentMap {
+  --drop: #42f5d0;
+  --cast: #e7b0ff;
+  --stroke: #2a4353;
+  --muted: #a6bfd0;
+  background: #0e1c27;
+  color: #edf6fb;
+  width: min(1232px, 96vw);
+  border: 1px solid #486070;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: 0 14px 38px #07121b99;
+  scrollbar-color: #416379 transparent;
+}
+#deploymentMap button {
+  background: #213748;
+  color: inherit;
+  border: 1px solid #39586c;
+  box-shadow: none;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  font:
+    600 20px "Segoe UI",
+    sans-serif;
+}
+#deploymentMap button:hover:enabled {
+  background: #2a4659;
+  scale: 1;
+}
+.mapHeading,
+.mapControls,
+.mapLegend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mapHeading {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--stroke);
+  background: #182c3b;
+}
+.mapHeading svg {
+  width: 40px;
+  height: 40px;
+}
+.mapHeading h2 {
+  font-size: 26px;
+  white-space: nowrap;
+}
+#mapName {
+  border-left: 1px solid #456176;
+  padding-left: 18px;
+  margin-left: 6px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mapHeading button {
+  margin-left: auto;
+  flex: none;
+}
+.mapBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 346px;
+  grid-template-rows: minmax(0, 1fr);
+  height: min(655px, calc(92dvh - 70px));
+  min-height: 250px;
+}
+.mapField {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: radial-gradient(ellipse at center, #213e50, #0b1924 75%);
+}
+#mapSetup {
+  padding: 17px 22px 0;
+  color: #c9dce7;
+  overflow-wrap: anywhere;
+}
+#mapPlot {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  text-anchor: middle;
+  filter: none;
+}
+.mapLegend {
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 0 6px 18px;
+  font-size: 13px;
+  color: #d7e6ed;
+  gap: 6px 23px;
+}
+#deploymentMap .cast {
+  --marker: var(--cast);
+}
+#deploymentMap .drop {
+  --marker: var(--drop);
+}
+#deploymentMap .ability {
+  --marker: #ffdc7f;
+}
+.mapLegend .defense {
+  --marker: #e27d67;
+}
+.mapLegend .wall {
+  --marker: #efbc64;
+}
+.mapLegend span::before,
+#mapOrders button::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: var(--marker);
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.mapLegend .defense::before,
+.mapLegend .wall::before {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.mapLegend .cast::before,
+#mapOrders button.cast::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--cast);
+}
+.mapList {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border-left: 1px solid var(--stroke);
+}
+.mapControls,
+#mapSelection {
+  padding: 12px 16px;
+  background: #152735;
+  gap: 8px;
+}
+.mapControls strong {
+  margin-right: auto;
+  font: 20px var(--display);
+}
+#mapOrders {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#mapOrders button {
+  display: grid;
+  grid-template-columns: 17px 75px 1fr auto;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  height: auto;
+  min-height: 46px;
+  padding: 9px 15px;
+  font:
+    600 14px "Segoe UI",
+    sans-serif;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #203442;
+  border-radius: 0;
+  outline-offset: -3px;
+  overflow-wrap: anywhere;
+}
+#mapOrders button[aria-current] {
+  background: #1a4249;
+  box-shadow: inset 3px 0 var(--drop);
+}
+#mapOrders time,
+#mapOrders span:last-child {
+  color: var(--muted);
+  font:
+    13px Consolas,
+    monospace;
+}
+#mapSelection {
+  color: var(--drop);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 780px) {
+  .mapBody {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(202px, 45%);
+    height: calc(92dvh - 60px);
+    min-height: 480px;
+  }
+  .mapList {
+    border: 0;
+  }
+  .mapHeading {
+    padding: 9px 12px;
+    gap: 8px;
+  }
+  .mapHeading h2 {
+    font-size: 20px;
+  }
+  #mapName {
+    display: none;
+  }
+  #mapSetup {
+    padding: 9px 12px 0;
+    font-size: 12px;
+  }
+  .mapLegend {
+    font-size: 11px;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .mapControls,
+  #mapSelection {
+    padding: 7px 12px;
+  }
+  #mapOrders button {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+}

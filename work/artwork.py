@@ -1,17 +1,24 @@
+import math
 import struct
 import zipfile
+from pathlib import Path
+
+import texture2ddecoder
+import zstandard
+from PIL import Image
+from PyQt6.QtWidgets import QApplication
+from sc_studio.document import Document
+from sc_studio.rendering import Renderer, qt_image
 
 z = zipfile.ZipFile("work/Clash.apk")
 names = {}
 for n in z.namelist():
     if n.endswith(".scattachment"):
-        a = z.open(n).read(200)
-        off, l = struct.unpack_from("<II", a, 4)
-        name = a[12 : 12 + l].decode("utf8", "replace")
+        with z.open(n) as stream:
+            a = stream.read(200)
+        off, length = struct.unpack_from("<II", a, 4)
+        name = a[12 : 12 + length].decode("utf8", "replace")
         names[name.split(":/")[-1]] = (n, off)
-from pathlib import Path
-
-from sc_studio.document import Document
 
 
 def get(name):
@@ -24,14 +31,6 @@ def load(name):
     p.write_bytes(get("sc/" + p.name))
     return Document.load(p)
 
-
-import math
-
-import texture2ddecoder
-import zstandard
-from PIL import Image
-from PyQt6.QtWidgets import QApplication
-from sc_studio.rendering import Renderer, qt_image
 
 app = QApplication([])
 

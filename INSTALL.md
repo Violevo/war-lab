@@ -1,6 +1,6 @@
 # Windows installation and recovery
 
-This is the source tree for an existing local installation. Git alone cannot restore the game runtime or personal saves. Back up `outputs/practice.sqlite` while War Lab is stopped, the browser profile containing settings and history, and any layouts or locally supplied media separately. Keep the APK and generated media private.
+A checkout includes the source code and example fixtures. Installation builds the game runtime locally. Back up `outputs/practice.sqlite` while War Lab is stopped, the browser profile containing settings and history, and any layouts or locally supplied media separately. Keep the APK and generated media private.
 
 ## Already configured
 
@@ -16,11 +16,11 @@ From the checkout root in PowerShell, run the following command.
 .\Install.cmd -Apk "D:\Private\Clash.apk"
 ~~~
 
-The APK must be the universal 19.32.4 package described below. You can also place it at work/Clash.apk and omit -Apk. A supplied external file is copied after verification. The optional reference screenshot goes in work/reference-original.png. Without that file the editor uses its grid.
+Supply the universal 19.32.4 APK, build 190032005. The installer checks its SHA-256 against [game.json](game.json). You can also place it at work/Clash.apk and omit -Apk. A supplied external file is copied after verification. The optional reference screenshot goes in work/reference-original.png. Without that file the editor uses its grid.
 
 The installer checks the APK, downloads embedded Python, pip and Android archives over HTTPS with pinned SHA-256 digests, installs version-pinned Python wheels and checks out exact Git revisions. It builds the native worker, game data, editor and local artwork, runs the native replay and live command checks, then runs both test suites. The package archives are cached in work/downloads. Check the latest outputs/runs directory for the native report.
 
-Once verification finishes, use outputs/Launch.cmd. A clean checkout contains example orders and an estimated level map. It has no personal history or published plans. Restore your own saved database while stopped, or use the [agent guide](outputs/AGENT.md) to replay and publish the included example.
+Once verification finishes, use outputs/Launch.cmd. A clean checkout contains example orders and an estimated level map. It has no personal history or published plans. Choose **Plans → Run and open example** for a first rehearsal. For custom orders, see the [agent guide](outputs/AGENT.md).
 
 ### Separate test checkout
 
@@ -67,7 +67,7 @@ git clone https://github.com/NathanNT/clash-battle-engine.git work/engine
 git -C work/engine checkout 7fcd85231e8d522beae285ef0760275d4acc382b
 git clone https://github.com/rawnullbyte/SC-Studio.git work/sc
 git -C work/sc checkout be656dcd12ac88d1ca7986c8985dacb812bf9506
-.\work\python\python.exe -m pip install -r requirements-art.txt
+.\work\python\python.exe -m pip install -r requirements-runtime.txt
 ~~~
 
 3. Use Android SDK Manager with SDK root `work/sdk`. Install platform-tools, emulator and `system-images;android-34;default;x86_64`. Install the Windows NDK r30 under `work/tools/android-ndk-r30`. Hardware virtualization and a supported emulator accelerator are required. War Lab creates its dedicated Dadz device at emulator port 5584 with ADB port 5041. Leave both available. Startup verifies airplane mode and absence of default network routes before simulation.
@@ -91,7 +91,7 @@ The diagnostic saves its input copies in a timestamped outputs/runs folder. The 
 | Launch stops early | Inspect work/launch.log and work/boot.log. Verify emulator acceleration and the private ADB port. |
 | Blank artwork | Check work/sprites/levels.json and terrain.webp. Rebuild artwork from the project root. |
 | Old levels after opening a plan | Plans restore the exact saved setup. Apply edited levels and run a fresh simulation before publishing again. |
-| No Watch or Guided | Open a matching published plan. Unplanned setups support Solo. |
+| No Watch or Guided | Open a matching published plan or use **Plans → Run and open example**. Unplanned setups support Solo. |
 
 ## Dependencies and assets
 
@@ -173,4 +173,4 @@ Restore merges missing records, checks their IDs and keeps newer records. Browse
 
 Run .\work\python\python.exe tools/smoke.py on a stopped, configured profile to cold-start the offline worker, validate a batch and replay it through the practice API. The test uses a temporary database, leaves the browser closed and shuts down the test runtime.
 
-For the optional browser test, install Playwright for Python in the development interpreter and have Chrome available. Run the same smoke command with `--browser`. It uses a disposable headless Chrome profile for a Solo deployment, side-by-side review, export and history replay. The application and the default smoke test have no Playwright dependency.
+For the optional browser test, install Playwright for Python in the development interpreter and have Chrome available. Run the same smoke command with `--browser`. It uses a disposable headless Chrome profile for the example, deployment map, Solo deployment, side-by-side review, export and history replay. The application and the default smoke test have no Playwright dependency.

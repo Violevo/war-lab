@@ -21,13 +21,41 @@ def call(op, **data):
         with urllib.request.urlopen(req, timeout=1800) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
-        raise ValueError(e.read().decode()[:400]) from e
+        body = e.read().decode(errors="replace")
+        try:
+            message = json.loads(body)["error"]
+        except (ValueError, KeyError, TypeError):
+            message = body[:400]
+        raise ValueError(message) from e
     except urllib.error.URLError as e:
         raise ValueError("Start War Lab with Launch.cmd first") from e
 
 
 def load(file):
     return json.loads(Path(file).read_text("utf-8-sig"))
+
+
+def sweep(plans, values):
+    if len(plans) != 1 or len(values) < 3:
+        raise ValueError("Use --sweep INDEX FIELD VALUE [VALUE ...] with one plan")
+    original = plans[0]
+    index, field, *changes = values
+    index = int(index)
+    if not isinstance(original, list) or not 0 <= index < len(original):
+        raise ValueError("Sweep index must identify an order, starting at zero")
+    if field not in ("second", "tick", "x", "y", "count"):
+        raise ValueError("Sweep second, tick, x, y or count")
+    if len(changes) > 256:
+        raise ValueError("Use at most 256 sweep values")
+    variants = []
+    for value in changes:
+        plan = original.copy()
+        order = plan[index] = dict(original[index])
+        if field in ("tick", "second"):
+            order.pop("tick" if field == "second" else "second", None)
+        order[field] = int(value)
+        variants.append(plan)
+    return variants
 
 
 def main():
@@ -83,25 +111,13 @@ def main():
         for f in a.files:
             data = load(f)
             if isinstance(data, dict):
+                if not isinstance(data.get("plans"), list):
+                    raise ValueError(f"{f} must contain an order array or a plans list")
                 plans.extend(data["plans"])
             else:
                 plans.append(data)
         if a.sweep:
-            j, field, *values = a.sweep
-            if (
-                len(plans) != 1
-                or field not in ("second", "tick", "x", "y", "count")
-                or not values
-            ):
-                raise ValueError("Sweep one plan and field at a time")
-            original = plans[0]
-            plans = []
-            for v in values:
-                plan = [dict(r) for r in original]
-                if field in ("tick", "second"):
-                    plan[int(j)].pop("tick" if field == "second" else "second", None)
-                plan[int(j)][field] = int(v)
-                plans.append(plan)
+            plans = sweep(plans, a.sweep)
         return call(
             "batch",
             setup=a.setup,
@@ -124,5 +140,5 @@ def main():
 if __name__ == "__main__":
     try:
         print(json.dumps(main(), separators=(",", ":")))
-    except Exception as e:
+    except (ValueError, OSError, KeyError, IndexError, TypeError) as e:
         sys.exit(str(e))

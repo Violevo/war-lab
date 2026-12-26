@@ -1,44 +1,69 @@
 # War Lab
 
-A local Windows practice environment for reconstructed Town Hall 15 bases. An external agent proposes deployment orders. War Lab runs those orders against a pinned native battle engine and lets the player rehearse the result.
+Rehearse a Clash of Clans attack on a reconstructed Town Hall 15 base. Watch a plan, practice each drop with timing cues, then try it from memory. War Lab runs on a Windows PC with a local Android worker. You play in the browser without signing in to a game account.
 
-[Player guide](outputs/STATUS.md) · [Agent API and examples](outputs/AGENT.md) · [Installation](INSTALL.md) · [Architecture](ARCHITECTURE.md)
+[Installation](INSTALL.md) · [Player guide](outputs/STATUS.md) · [CLI & API](outputs/AGENT.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
 
-## First installation
+![War Lab deployment map showing the Dragon wave along the left side of the Citadel and the spell drops near the Town Hall](docs/images/deployment-map.png)
 
-On Windows x64, run `.\Install.cmd -Apk "D:\Private\Clash.apk"` from the project root. See [installation and recovery](INSTALL.md) for prerequisites, isolation and repair. [AGENTS.md](AGENTS.md) is the starting point for local agents.
+*The second Dragon goes down at 0:07.008. Select an order to find its tile, or use ↑ and ↓ to step through the attack.*
 
-## On a configured PC
+## Get started
 
-1. Run [Launch.cmd](outputs/Launch.cmd). Keep its console open. The launcher opens [War Lab](http://127.0.0.1:8789/lab) when the offline emulator is ready.
-2. Import a layout or use the base editor. Check the **Levels** panel and choose an **Army**.
-3. Open **Plans** to share the setup ID with a local agent. Without a published plan you can practice in **Solo**.
-4. Open a published plan to restore its particular base, army and defense settings. Use **Watch**, then **Guided**, then **Solo**. **History** keeps recent attempts in the browser.
+You’ll need **Windows 11 x64**, hardware virtualization with an emulator accelerator, about **20 GiB** of free space, and an authorized copy of the **universal 19.32.4 APK**. Check the [package details and prerequisites](INSTALL.md#automated-install) before downloading dependencies. The game, artwork and personal saves stay out of this repository.
 
-The repository is source-only. On a fresh machine follow [Installation](INSTALL.md) first. Game binaries, generated artwork, the reference screenshot, emulator images and saved practice records stay local.
+From a short, writable path in PowerShell, run the following commands. Replace the APK path with your own.
 
-## What a score means
+```powershell
+git clone https://github.com/Violevo/war-lab.git
+cd war-lab
+.\Install.cmd -Apk "D:\Private\Clash.apk"
+```
 
-A score describes a particular simulation on game build 19.32.4. The sample defense levels are visual estimates. Trap scenarios, defensive settings and reinforcements can differ from the real base. Guided mode helps with placement and timing. Solo and a real mobile attack can still differ in input latency, rendering and behavior.
+Once the installer reports a successful verification, run `.\outputs\Launch.cmd`. Keep the console open and use one practice tab. The first start can take a minute. Press **Ctrl+C** in the console to stop.
 
-The site makes no model calls. Strategy, screenshot interpretation, selection of test cases and recommendations belong to the external agent. The included Dragon orders are an example with an assumed army.
+### Your first attack
 
-## Development
+Open **Plans → Run and open example**. War Lab runs the [Dragon orders](outputs/recommended.json) on the bundled Citadel layout, saves the result locally and loads the plan. No CLI or external agent is needed.
 
-Run the portable tests from the repository root with Python 3.12. They use temporary storage and require no game assets.
+| Mode | What to try |
+| --- | --- |
+| **Watch** | Follow the Queen at 9 o’clock. Look for the Blimp at 0:11 and the Warden ability at 0:16. |
+| **Guided** | Wait for each cue, then click the ring. Hold to follow a wave. Tap the highlighted card for an ability. |
+| **Solo** | Make the same entry without cues. Open **Compare deployment logs** afterward to see which drops moved or came late. |
 
-~~~powershell
-python -m unittest discover -s tests -v
-node --check outputs/lab.js
-Get-ChildItem outputs/ui/*.js | ForEach-Object { node --check $_.FullName }
-~~~
+**Plans → Deployment map** shows the saved orders. **Battle review → Deployment map** shows your actual inputs. **History** keeps the last 50 attempts in this browser.
 
-Use Ruff for Python and Prettier for the browser sources. Edit the editor template, then run `python tools/build_editor.py` to rebuild the local standalone editor. Keep the generated file and its embedded screenshot out of Git.
+## Rebuild a base
 
-Unofficial project. No affiliation with Supercell. See [dependency and asset notes](INSTALL.md#dependencies-and-assets).
+The editor has two views of the same 44 × 44 layout. Use **Village** to match the screenshot angle and **Grid** for precise placement. Drag walls, move buildings with the arrow keys and export the geometry as JSON. In practice, open **Levels** to correct estimates and mark the buildings you’ve checked.
 
-## Agent skill
+![The layout editor in Village view with 318 walls, 98 objects and the building inventory open](docs/images/layout-editor.png)
 
-[War Lab skill](skills/war-lab/SKILL.md) is optional. Point an agent at the file or copy its folder into a skill directory. The [interface guide](outputs/AGENT.md) stays with the checkout so the skill can follow the installed version.
+**Try the editor on its own.** With Python 3.12, run `python tools/build_editor.py` in a fresh checkout and open `outputs/Editor.html` in your browser. The editor works without an APK or emulator. If you provide `work/reference-original.png`, the generated HTML embeds that image. Keep the file private.
 
-Run .\tools\check.ps1 from the checkout root with Python 3.12 and Node installed. GitHub Actions runs this same command on Windows for pushes and pull requests. The [native smoke test](tools/smoke.py) runs separately on a configured PC.
+## Compare timings
+
+With War Lab running, this PowerShell example changes just the Blimp launch time. Each row in the output refers to the same base, army and defense seed.
+
+```powershell
+function Invoke-WarLab { & .\work\python\python.exe .\outputs\agent.py @args }
+
+$setup = Invoke-WarLab setup | ConvertFrom-Json
+$runs = Invoke-WarLab batch $setup.setup outputs/recommended.json --sweep 21 second 9 11 13 | ConvertFrom-Json
+$runs | Format-Table index, seed, stars, pct, accepted, unconfirmed, error
+```
+
+The [CLI guide](outputs/AGENT.md) covers checkpoints, hidden defenses, run exports and publishing a plan to your own practice library. A local agent can use the [optional War Lab skill](skills/war-lab/SKILL.md). The simulator makes no model calls.
+
+## Reading a result
+
+War Lab uses [Clash Battle Engine](https://github.com/NathanNT/clash-battle-engine) with a [pinned game build](game.json). The worker calculates damage and scores. The browser approximates animation and effects. A result belongs to that setup. Estimated levels, hidden traps, defending troops and later balance changes can all affect what happens in a real attack.
+
+For startup problems, run `.\Install.cmd -Mode Doctor` and see [recovery and backups](INSTALL.md#diagnostics-and-repair). For development, start with the [portable checks](CONTRIBUTING.md#checks).
+
+## License
+
+War Lab is licensed under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-only`). Third-party dependencies and locally supplied game files retain their own terms.
+
+War Lab is an unofficial fan project, unaffiliated with and unendorsed by Supercell. See [dependencies and assets](INSTALL.md#dependencies-and-assets).

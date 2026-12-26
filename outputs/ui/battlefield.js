@@ -213,7 +213,12 @@ function spirit(type, t) {
 }
 let baseArt = {};
 let villageTerrain, canopy;
-let villageVisible = localStorage.warScenery !== "war";
+let villageVisible = true;
+try {
+  villageVisible = localStorage.warScenery !== "war";
+} catch {
+  // Browsers can disable storage while still allowing local practice.
+}
 async function loadScenery() {
   // Optional in older installs. Build the static composite once, outside the frame loop.
   const meadow = img("meadow"),
@@ -278,7 +283,11 @@ async function loadScenery() {
   }
   button.onclick = () => {
     villageVisible = !villageVisible;
-    localStorage.warScenery = villageVisible ? "village" : "war";
+    try {
+      localStorage.warScenery = villageVisible ? "village" : "war";
+    } catch {
+      msg("Scenery preference is in memory only.");
+    }
     refresh();
   };
   refresh();
@@ -1568,6 +1577,7 @@ window.onkeydown = (e) => {
     e.metaKey ||
     e.altKey ||
     scout.open ||
+    $("deploymentMap")?.open ||
     editingLevels ||
     modal.open ||
     e.target.isContentEditable ||

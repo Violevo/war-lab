@@ -12,6 +12,7 @@ batch_lock = Lock()
 GAME = json.loads((ROOT.parent / "game.json").read_text())
 MAX_BATTLES = 256
 MAX_CHECKPOINTS = 32
+MAX_PER_TICK = 100
 
 
 class OrderError(ValueError):
@@ -31,14 +32,14 @@ def normalize_order(a):
     require(type(s) in (int, float) and 0 <= s < 180, "Invalid second")
     t = a.get("tick", math.ceil(s * 1000 / 16 - 1e-9))
     require(
-        type(t) == int
+        type(t) is int
         and 0 <= t < 11250
         and ("second" not in a or math.ceil(s * 1000 / 16 - 1e-9) == t),
         "Invalid or conflicting time",
     )
     require("tick" in a or "second" in a, "Missing order time")
     n = a.get("count", 1)
-    require(type(n) == int and 1 <= n <= 100, "Invalid count")
+    require(type(n) is int and 1 <= n <= 100, "Invalid count")
     require("kind" in a and "source_id" in a, "Missing kind or source_id")
     if a["kind"] in ("hero_ability", "siege_release"):
         a = {"x": 0, "y": 0, **a}
@@ -55,6 +56,13 @@ def indexed_orders(plan):
             raise OrderError("input", [i], str(exc)) from exc
     out.sort(key=lambda pair: pair[1]["tick"])
     require(sum(a["count"] for _, a in out) <= 1000, "Too many commands")
+    counts = defaultdict(int)
+    for index, order in out:
+        counts[order["tick"]] += order["count"]
+        if counts[order["tick"]] > MAX_PER_TICK:
+            raise OrderError(
+                "input", [index], f"Use at most {MAX_PER_TICK} commands per tick"
+            )
     return out
 
 
@@ -62,9 +70,34 @@ def normalize(plan):
     return [order for _, order in indexed_orders(plan)]
 
 
+def validate_settings(cfg):
+    attacker = cfg.get("attacker")
+    require(
+        isinstance(attacker, dict)
+        and attacker.get("wardenMode") in ("air", "ground")
+        and type(attacker.get("townHall")) is int
+        and 4 <= attacker["townHall"] <= 19,
+        "Choose an attacker Town Hall from 4 to 19 and an air or ground Warden",
+    )
+    seed = cfg.get("seed", 101)
+    require(
+        type(seed) is int
+        and 0 <= seed <= 99999
+        and type(cfg.get("hidden", False)) is bool,
+        "Use an integer seed from 0 to 99999 and a boolean hidden flag",
+    )
+    require(isinstance(cfg.get("levels", {}), dict), "Levels must be a coordinate map")
+    confirmed = cfg.get("confirmed", [])
+    require(
+        isinstance(confirmed, list) and all(isinstance(k, str) for k in confirmed),
+        "Confirmed coordinates must be a list of strings",
+    )
+
+
 def configure(p):
     require(
-        set(p)
+        isinstance(p, dict)
+        and set(p)
         <= set(
             "layout army attacker seed hidden title armyName levels confirmed".split()
         ),
@@ -77,6 +110,7 @@ def configure(p):
         hidden=False,
     )
     cfg.update(p)
+    validate_settings(cfg)
     if "levels" not in cfg and not cfg.get("layout"):
         cfg["levels"] = json.loads((ROOT / "reference-levels.json").read_text())
     if cfg.get("layout"):
@@ -88,17 +122,6 @@ def configure(p):
         cfg["layout"] = dump(a)
     if not cfg.get("army"):
         cfg["army"] = json.loads((ROOT / "army.json").read_text())
-    require(
-        type(cfg["seed"]) == int
-        and 0 <= cfg["seed"] <= 99999
-        and type(cfg["hidden"]) == bool,
-        "Invalid seed or hidden flag",
-    )
-    require(
-        cfg["attacker"]["wardenMode"] in ("air", "ground")
-        and 4 <= cfg["attacker"]["townHall"] <= 19,
-        "Invalid attacker",
-    )
     return cfg
 
 
@@ -127,6 +150,7 @@ def simulate(w, orders, points):
         groups[a["tick"]].extend([(i, a)] * a["count"])
     snapshots = {}
     rejected = []
+    unconfirmed = 0
     health = {}
     try:
         state = w.start()
@@ -137,13 +161,13 @@ def simulate(w, orders, points):
 
         collect()
         times = sorted(set(groups) | set(points) | {11250})
-        for i, t in enumerate(times):
+        for t in times:
             if state["done"] or state["pct"] == 100:
                 break
             if state["t"] < t:
                 state = w.step(t, [])
             collect()
-            if t in points:
+            if t in points and state["t"] == t:
                 snapshots[str(t)] = {
                     "pct": state["pct"],
                     "stars": state["stars"],
@@ -157,17 +181,30 @@ def simulate(w, orders, points):
                 require(
                     len(state["ok"]) == len(rows), "Incomplete native command status"
                 )
+                # The pinned worker can queue a whole wave without per-unit receipts.
+                unconfirmed += state["ok"].count(None)
                 rejected.extend(
                     j for (j, _), ok in zip(rows, state["ok"]) if ok is False
                 )
                 if rejected:
                     break
+        # A battle may finish before the last scheduled input. Do not attach
+        # the score of a shorter plan to the submitted one.
+        if not rejected and len(w.log) < sum(a["count"] for a in orders):
+            remaining = len(w.log)
+            skipped = []
+            for index, order in enumerate(orders):
+                remaining -= order["count"]
+                if remaining < 0:
+                    skipped.append(index)
+            raise OrderError("native", skipped, "Battle ended before all orders ran")
         return dict(
             stars=state["stars"],
             pct=state["pct"],
             tick=state["t"],
             rejected=rejected,
             accepted=len(w.log),
+            unconfirmed=unconfirmed,
             frames=snapshots,
         )
     finally:
@@ -177,7 +214,10 @@ def simulate(w, orders, points):
 def summary(k, v):
     return dict(
         run=k,
-        **{f: v[f] for f in ("stars", "pct", "tick", "accepted", "rejected")},
+        **{
+            f: v[f]
+            for f in ("stars", "pct", "tick", "accepted", "unconfirmed", "rejected")
+        },
         progress={t: f["pct"] for t, f in v["frames"].items()},
     )
 
@@ -194,6 +234,7 @@ def handle(h, p, World):
             enginePin=GAME["engine"],
             maxBattles=MAX_BATTLES,
             maxCheckpoints=MAX_CHECKPOINTS,
+            maxCommandsPerTick=MAX_PER_TICK,
             catalogue=URL.removesuffix("/lab") + "/api/army-catalogue",
             artworkLevels=URL.removesuffix("/lab") + "/art/levels.json",
         )
@@ -211,7 +252,7 @@ def handle(h, p, World):
         r = fetch("run", p["run"])
         require(
             not r["rejected"] and r["accepted"] == sum(a["count"] for a in r["plan"]),
-            "Only fully applied plans can be published",
+            "Only complete plans without rejected orders can be published",
         )
         require(
             isinstance(p["name"], str) and 0 < len(p["name"].strip()) <= 80,
@@ -248,14 +289,15 @@ def handle(h, p, World):
     require(
         isinstance(seeds, list)
         and 1 <= len(seeds)
+        and all(type(s) is int and 0 <= s <= 99999 for s in seeds)
         and len(seeds) * len(plans) <= MAX_BATTLES,
-        "Use 1–256 battles",
+        "Use 1–256 battles and integer seeds from 0 to 99999",
     )
     points = p.get("ticks", [3750, 5625, 7500, 9375])
     require(
         isinstance(points, list)
         and len(points) <= MAX_CHECKPOINTS
-        and all(type(t) == int and 0 <= t <= 11250 for t in points),
+        and all(type(t) is int and 0 <= t <= 11250 for t in points),
         "Invalid checkpoint ticks",
     )
     result = []

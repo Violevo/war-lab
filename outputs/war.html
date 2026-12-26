@@ -6,6 +6,7 @@
     <link rel="icon" href="/playground-logo.svg" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="stylesheet" href="/ui/style.css" />
+    <link rel="stylesheet" href="/ui/deployment-map.css" />
     <!-- Also mounted in both embedded editors. -->
     <style id="controlMotion">
       @media (prefers-reduced-motion: no-preference) {
@@ -374,9 +375,44 @@
     </main>
     <dialog id="scout" aria-label="Base viewer"></dialog>
     <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+    <dialog id="deploymentMap" aria-labelledby="mapTitle">
+      <div class="mapHeading">
+        <svg aria-hidden="true"><use href="#crest" /></svg>
+        <h2 id="mapTitle">Deployment map</h2>
+        <span id="mapName"></span>
+        <button aria-label="Close map" onclick="this.closest('dialog').close()">
+          ×
+        </button>
+      </div>
+      <div class="mapBody">
+        <div class="mapField">
+          <div id="mapSetup"></div>
+          <svg
+            id="mapPlot"
+            viewBox="-795 -590 1590 1180"
+            role="img"
+            aria-label="Starting layout with deployment tiles"
+          ></svg>
+          <div class="mapLegend">
+            <span class="drop">Deployment</span><span class="cast">Spell</span>
+            <span class="defense">Defense</span><span class="wall">Wall</span>
+          </div>
+        </div>
+        <div class="mapList">
+          <div class="mapControls">
+            <strong id="mapCount"></strong>
+            <button id="mapPrev" aria-label="Previous order">↑</button>
+            <button id="mapNext" aria-label="Next order">↓</button>
+          </div>
+          <div id="mapOrders" aria-label="Deployment order"></div>
+          <output id="mapSelection"></output>
+        </div>
+      </div>
+    </dialog>
     <script src="/lab.js"></script>
     <script src="/ui/review.js"></script>
     <script src="/ui/battlefield.js"></script>
+    <script src="/ui/deployment-map.js"></script>
     <script src="/ui/dialogs.js"></script>
     <script src="/ui/levels.js"></script>
   </body>

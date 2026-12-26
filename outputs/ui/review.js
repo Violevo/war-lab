@@ -60,6 +60,9 @@ function review() {
       " elapsed · " +
       log.length +
       " accepted inputs</p>" +
+      (unconfirmed
+        ? "<p>" + unconfirmed + " queued without individual confirmation.</p>"
+        : "") +
       (r
         ? "<div class=card><b>" +
           esc(r.name) +
@@ -68,6 +71,9 @@ function review() {
           "</p></div><details><summary>Compare deployment logs</summary>" +
           sideBySide(r.plan, log) +
           "</details>"
+        : "") +
+      (log.length
+        ? '<button class="blue wide" onclick="deploymentMap(log, \'Accepted inputs\')">Deployment map</button>'
         : "") +
       '<div class="row retry">' +
       (r ? '<button onclick="modal.close();reset(1)">Guided</button>' : "") +
@@ -155,12 +161,39 @@ function historyView() {
   );
 }
 const agent = (op, data = {}) => api("/lab/agent", { op, ...data });
+async function runExample(event) {
+  const button = event.currentTarget;
+  button.disabled = true;
+  const status = $("exampleStatus");
+  status.textContent = "Running the example locally…";
+  try {
+    const orders = await api("/example-orders");
+    const { setup } = await agent("setup");
+    const [row] = await agent("batch", { setup, plans: [orders] });
+    if (!row.run) throw Error(row.error || "Example did not finish");
+    const config = await agent("get", { kind: "setup", id: setup });
+    if (!modal.open || !button.isConnected) return;
+    const { id } = await agent("publish", {
+      run: row.run,
+      name: "Dragons · Left entry",
+    });
+    if (!modal.open || !button.isConnected) return;
+    modal.close();
+    await prepare({ ...config, planId: id });
+  } catch (e) {
+    status.textContent = e.message;
+    button.disabled = false;
+  }
+}
 async function compare() {
   if (busy) return;
   const list = await agent("list");
   modalBox(
     "Saved plans",
-    "<p>Open a plan to load its base, army and defense settings. Scores are from saved native runs.</p>" +
+    (results[rank]
+      ? '<button class="blue wide" onclick="deploymentMap(results[rank].plan, results[rank].name)">Deployment map</button>'
+      : "") +
+      "<p>Open a plan to load its base, army and defense settings. Scores are from saved native runs.</p>" +
       (list
         .map(
           (v, i) =>
@@ -180,8 +213,10 @@ async function compare() {
         )
         .join("") ||
         "<p>No published plans yet. Solo is available for any setup.</p>") +
-      '<button id=share>Save current setup for agent</button><p id=setupCode style="user-select:all"></p><div class=row><input id=setupId class=sp placeholder="Setup ID" maxlength=20><button id=openSetup>Load setup</button></div><small id=setupError></small>',
+      "<div class=card><b>TH15 · Dragon example</b><p id=exampleStatus role=status>Run the bundled orders, save the plan here and switch to the example base and army.</p><button class=primary id=example>Run and open example</button></div>" +
+      '<button id=share>Save current setup for agent</button><p id=setupCode style="user-select:all"></p><div class=row><input id=setupId class=sp placeholder="Setup ID" aria-label="Setup ID" maxlength=20><button id=openSetup>Load setup</button></div><small role=status id=setupError></small>',
   );
+  $("example").onclick = runExample;
   $("openSetup").onclick = async () => {
     try {
       const config = await agent("get", {
@@ -196,8 +231,13 @@ async function compare() {
   };
   $("share").onclick = async () => {
     const { planId, ...config } = cfg;
-    let a = await agent("setup", { config });
-    $("setupCode").textContent = "Setup ID · " + a.setup;
+    const code = $("setupCode");
+    try {
+      const a = await agent("setup", { config });
+      code.textContent = "Setup ID · " + a.setup;
+    } catch (e) {
+      code.textContent = e.message;
+    }
   };
   modal.querySelectorAll("[data-open]").forEach(
     (b) =>

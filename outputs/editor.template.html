@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>TH15 · Corrected layout</title>
+  /><title>War Lab · TH15 layout editor</title>
   <style>
     @font-face {
       font-family: "Lilita One";
@@ -348,38 +348,41 @@
         <div id="msg" role="status"></div>
       </section>
       <section>
-        <small>Screenshot reference</small
-        ><label
-          ><input type="checkbox" id="overlay" checked /> Show under
-          village</label
-        ><input
-          type="range"
-          min="0"
-          max="100"
-          value="90"
-          id="blend"
-          aria-label="Screenshot strength"
-        /><label
-          ><input type="checkbox" id="outlines" checked /> Outline footprints on
-          screenshot</label
-        >
-        <details id="alignment">
-          <summary style="color: var(--accent)">
-            Fine-tune grid alignment
-          </summary>
-          <p>
-            Adjust the grid over the screenshot. Tile coordinates stay fixed.
-          </p>
-          <div id="sliders"></div>
-          <button id="alignReset">Reset alignment</button>
-        </details>
-        <label><input type="checkbox" id="only" /> Walls only</label
-        ><label><input type="checkbox" id="labels" /> Building labels</label
-        ><img
-          id="ref"
-          alt="Enlarge original screenshot"
-          src="__REFERENCE_IMAGE__"
-        />
+        <div id="referenceTools">
+          <small>Screenshot reference</small
+          ><label
+            ><input type="checkbox" id="overlay" checked /> Show under
+            village</label
+          ><input
+            type="range"
+            min="0"
+            max="100"
+            value="90"
+            id="blend"
+            aria-label="Screenshot strength"
+          /><label
+            ><input type="checkbox" id="outlines" checked /> Outline footprints
+            on screenshot</label
+          >
+          <details id="alignment">
+            <summary style="color: var(--accent)">
+              Fine-tune grid alignment
+            </summary>
+            <p>
+              Adjust the grid over the screenshot. Tile coordinates stay fixed.
+            </p>
+            <div id="sliders"></div>
+            <button id="alignReset">Reset alignment</button>
+          </details>
+          <img
+            id="ref"
+            alt="Enlarge original screenshot"
+            src="__REFERENCE_IMAGE__"
+          />
+        </div>
+        <small>Map layers</small>
+        <label><input type="checkbox" id="only" /> Walls only</label>
+        <label><input type="checkbox" id="labels" /> Building labels</label>
       </section>
       <section>
         <details>
@@ -391,12 +394,11 @@
       <section>
         <small>Project</small>
         <p>
-          Mint diamonds mark the ground beneath the raised walls. Save an
-          editable copy to keep your layout and alignment. Open layout accepts
-          JSON or a previously saved editor HTML file.
+          Save an editable copy to keep your layout and alignment. Open layout
+          accepts JSON or a previously saved editor HTML file.
         </p>
         <div class="row">
-          <button id="reset">Restore corrected layout</button
+          <button id="reset">Restore original layout</button
           ><button id="data">JSON ↓</button
           ><button id="load">Open layout</button>
         </div>
@@ -1375,6 +1377,13 @@
       B = a[1].map((b) => b.slice());
     }
     unpack(seed.current);
+    function withoutReference() {
+      $("referenceTools").hidden = true;
+      $("overlay").checked = false;
+      $("labels").checked = true;
+      draw();
+    }
+    $("ref").onerror = withoutReference;
     const alignmentKey = key + "-floor-v2",
       defaults = { horizontal: 0, vertical: 0, spacing: 100 };
     let cal = { ...defaults, ...seed.cal };
@@ -2080,7 +2089,8 @@
       draw();
       ctx.globalCompositeOperation = "destination-over";
       ctx.fillStyle = "#101d29";
-      ctx.fillRect(0, 0, 1400, 1000);
+      ctx.resetTransform();
+      ctx.fillRect(0, 0, c.width, c.height);
       c.toBlob((b) => download(b, "map.png"));
       c.width = w;
       c.height = a;
@@ -2091,7 +2101,7 @@
       draw();
     };
     $("reset").onclick = () => {
-      if (confirm("Restore your corrected layout? You can undo this.")) {
+      if (confirm("Restore the original layout? You can undo this.")) {
         let old = pack();
         unpack(base);
         setTool("Move");
@@ -2151,6 +2161,7 @@
     new ResizeObserver(resize).observe(view);
     $("ref").onload = draw;
     resize();
+    if ($("ref").complete && !$("ref").naturalWidth) withoutReference();
     ui();
   </script>
 </html>

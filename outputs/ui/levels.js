@@ -56,7 +56,8 @@ function levelMode() {
     .sort()
     .map((k) => "<option>" + esc(k) + "</option>")
     .join("");
-  $("lvType").value = "Wall";
+  if (layoutItems.some((i) => i.key === "Wall" && editable(i)))
+    $("lvType").value = "Wall";
   $("lvType").onchange = () =>
     selectItem(layoutItems.find((i) => i.key === $("lvType").value));
   $("allLv").onclick = () => {

@@ -29,6 +29,8 @@ def mapped():
 items = list(
     dict.fromkeys(
         (i["key"], i["level"])
-        for i in json.load(open("outputs/village.json"))["boards"][0]["items"]
+        for i in json.loads(Path("outputs/village.json").read_bytes())["boards"][0][
+            "items"
+        ]
     )
 )

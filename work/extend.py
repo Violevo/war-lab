@@ -10,15 +10,17 @@ for k, file in zip(mapping[::2], mapping[1::2]):
         e = exports(d)
         r = Renderer(d)
 
-        def score(s):
-            l = s.lower()
+        def score(s, key=k):
+            label = s.lower()
             return (
-                5 * bool(re.search("walk|run|fly|move", l))
-                + 2 * ("idle" in l)
-                + l.endswith("_2")
+                5 * bool(re.search("walk|run|fly|move", label))
+                + 2 * ("idle" in label)
+                + label.endswith("_2")
                 - 6
-                * bool(re.search("shadow|die|death|attack|projectile|halloween|vfx", l))
-                + 2 * bool(("mite" in l or "pup" in l) == (k in ["14", "18"]))
+                * bool(
+                    re.search("shadow|die|death|attack|projectile|halloween|vfx", label)
+                )
+                + 2 * bool(("mite" in label or "pup" in label) == (key in ["14", "18"]))
             )
 
         name = max(e, key=score)

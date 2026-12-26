@@ -7,10 +7,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "work"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "work"))
 import records
 import toolkit
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class Orders(unittest.TestCase):

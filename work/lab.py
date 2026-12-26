@@ -12,11 +12,10 @@ from urllib.parse import urlsplit
 
 from setup import E, W, adb, boot, serial
 
-D = W.parent / "outputs"
-sys.path.insert(0, str(D))
+sys.path.insert(0, str(W.parent / "outputs"))
 
-import serve
 import records
+import serve
 import toolkit
 from attack_plan import merge_castle_spells
 from backend import check, convert, read
@@ -26,6 +25,7 @@ from local_replay import build_replay
 from native_service import settings
 from prepare_game import DATA, DEFAULT_BUNDLE, matching_database, ready_bundle
 
+D = W.parent / "outputs"
 lock = threading.RLock()
 default = read(D / "request.json")
 profile = read(D / "defender.json")
@@ -107,6 +107,8 @@ class World:
 
     def prepare(self, h, p):
         self.close()
+        author = p.get("attacker", read(D / "attacker.json"))
+        toolkit.validate_settings(dict(p, attacker=author))
         self.notes = []
         req = default.copy()
         if p.get("layout"):
@@ -125,7 +127,7 @@ class World:
             lv = levels[key]
             kind = obj["key"]
             check(
-                type(lv) == int
+                type(lv) is int
                 and (
                     lv == obj["level"]
                     or (kind != "Town Hall" and str(lv) in catalog.get(kind, {}))
@@ -135,8 +137,7 @@ class World:
             obj["level"] = lv
             remaining.remove(key)
         check(not remaining, "Unknown level coordinates " + str(sorted(remaining)[:3]))
-        author = p.get("attacker", read(D / "attacker.json"))
-        req["defenseSeed"] = int(p.get("seed", 101))
+        req["defenseSeed"] = p.get("seed", 101)
         if p.get("hidden"):
             req["document"] = estimated(req["document"], req["defenseSeed"])
         req["composition"] = merge_castle_spells(p.get("army") or army)
@@ -221,21 +222,41 @@ class World:
     def start(self):
         self.close()
         self.inv = LiveOrders(self.comp, self.lib, castle=True)
-        self.lease = self.pool.session(self.doc)
-        self.session = self.lease.__enter__()
+        lease = self.pool.session(self.doc)
+        self.session = lease.__enter__()
+        self.lease = lease
         self.tick = 0
         self.last = {}
         self.frozen = []
         self.log = []
         self.actor_ids = set()
-        return self.step(0, [])
+        try:
+            return self.step(0, [])
+        except Exception:
+            self.close()
+            raise
 
     def step(self, target, actions):
         check(self.session is not None, "Battle closed")
-        check(self.tick <= target <= 11250 and len(actions) <= 100, "Invalid step")
+        check(
+            type(target) is int
+            and self.tick <= target <= 11250
+            and isinstance(actions, list)
+            and len(actions) <= toolkit.MAX_PER_TICK,
+            "Invalid step",
+        )
+        # Reserve cards in input order, including abilities unlocked on this
+        # tick. Commit only after the worker accepts the commands.
         cmds = []
-        for a in actions:
-            c, _ = self.inv.compile(a, self.tick)
+        if len(actions) > 1:
+            trial = copy.copy(self.inv)
+            trial.remaining = self.inv.remaining.copy()
+            for a in actions:
+                c, _ = trial.compile(a, self.tick)
+                trial.consume(a["kind"], a["source_id"])
+                cmds.append(c)
+        elif actions:
+            c, _ = self.inv.compile(actions[0], self.tick)
             cmds.append(c)
         target = max(target, self.tick + int(bool(actions)))
         r = self.session.live_step(
@@ -248,6 +269,7 @@ class World:
             actor_visuals=True,
         )
         ok = r.get("commandApplied", [])
+        check(len(ok) == len(actions), "Incomplete native command status")
         # The bridge tests an exact spawn coordinate. Fast heroes can move on that very tick.
         visuals = {v[0]: v for v in r["actorVisualFrame"][1]}
         for i, status in enumerate(ok):
@@ -336,11 +358,14 @@ class PracticeViewer(serve.Viewer):
             "/editor": D / "Editor.html",
             "/types": E / "village-viewer/preview-types.json",
             "/reference-army": D / "army.json",
+            "/example-orders": D / "recommended.json",
             "/layout": D / "village.json",
         }
         if path in (
             "/ui/style.css",
             "/ui/review.js",
+            "/ui/deployment-map.js",
+            "/ui/deployment-map.css",
             "/ui/battlefield.js",
             "/ui/dialogs.js",
             "/ui/levels.js",
@@ -383,9 +408,10 @@ class PracticeViewer(serve.Viewer):
             check(
                 self.headers.get_content_type() == "application/json", "JSON required"
             )
-            size = int(self.headers["Content-Length"])
+            size = int(self.headers.get("Content-Length", "0"))
             check(0 < size < 12000000, "Invalid length")
             p = json.loads(self.rfile.read(size))
+            check(isinstance(p, dict), "Expected a JSON object")
             op = self.path[5:]
             if op == "agent":
                 return self.json(toolkit.handle(self, p, World))
@@ -400,13 +426,13 @@ class PracticeViewer(serve.Viewer):
                     world = candidate
                 else:
                     check(
-                        p.get("id") == world.id,
+                        p.get("id") and p["id"] == getattr(world, "id", None),
                         "Another tab has loaded a base. Reload to reconnect.",
                     )
                     if op == "start":
                         out = world.start()
                     elif op == "step":
-                        out = world.step(int(p["target"]), p.get("actions", []))
+                        out = world.step(p["target"], p.get("actions", []))
                     elif op == "close":
                         world.close()
                         out = {}

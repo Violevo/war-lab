@@ -12,11 +12,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "work"))
+from instance import WEB
+
 D = Path(__file__).resolve().parent
 W = D.parent / "work"
 E = W / "engine/tools"
-sys.path.insert(0, str(W))
-from instance import WEB
 
 
 def read(p):
@@ -86,6 +87,31 @@ def convert(path, profile):
     data = json.loads(match[1])["current"] if match else json.loads(raw)
     check(isinstance(data, list) and len(data) in (2, 3), "Expected editor layout")
     w, b = data[:2]
+    check(
+        isinstance(w, list) and isinstance(b, list), "Expected wall and building lists"
+    )
+    check(
+        len(data) == 2 or (type(data[2]) is int and data[2] in (0, 1)),
+        "Invalid layout edge",
+    )
+    check(
+        all(
+            isinstance(p, list) and len(p) == 2 and all(type(v) is int for v in p)
+            for p in w
+        ),
+        "Walls require integer x and y",
+    )
+    check(
+        all(
+            isinstance(p, list)
+            and len(p) == 4
+            and isinstance(p[0], str)
+            and all(type(v) is int for v in p[1:])
+            and 1 <= p[1] <= 5
+            for p in b
+        ),
+        "Buildings require a code, size (1–5) and integer x and y",
+    )
     shift = int(
         len(data) == 2 and all(x > 0 for x, y in w) and all(x > 0 for _, _, x, y in b)
     )
@@ -110,7 +136,7 @@ def convert(path, profile):
         level = profile.get("overrides", {}).get(
             f"{x},{y}", profile["levels"].get(k, 1)
         )
-        check(type(level) == int and level >= 1, "Invalid level for " + key)
+        check(type(level) is int and level >= 1, "Invalid level for " + key)
         items.append(dict(key=key, level=level, x=x, y=y))
     check(
         [i["level"] for i in items if i["key"] == "Town Hall"] == [profile["th"]],

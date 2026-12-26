@@ -7,11 +7,18 @@ function library() {
   $("file").onchange = async (e) => {
     let f = e.target.files[0];
     if (!f) return;
-    let s = await f.text(),
-      m = s.match(/<script type="application\/json" id="seed">([^<]+)/i);
-    let layout = m
-      ? JSON.stringify(JSON.parse(m[1]).current)
-      : JSON.stringify(JSON.parse(s));
+    let layout;
+    try {
+      const s = await f.text(),
+        m = s.match(/<script type="application\/json" id="seed">([^<]+)/i);
+      const data = m ? JSON.parse(m[1]).current : JSON.parse(s);
+      if (!Array.isArray(data)) throw Error();
+      layout = JSON.stringify(data);
+    } catch {
+      e.target.value = "";
+      alert("Choose a War Lab layout JSON or an editable HTML save.");
+      return;
+    }
     modal.close();
     prepare({
       ...cfg,
@@ -113,9 +120,9 @@ async function roster() {
             )
             .join("") +
           '</select><input title="Level" type=number min=1 value="' +
-          q.level +
+          esc(q.level) +
           '"><input title="Count" type=number min=1 max=3 value="' +
-          q.count +
+          esc(q.count) +
           '"><button class="red" aria-label="Remove spell">×</button></div>',
       )
       .join("");

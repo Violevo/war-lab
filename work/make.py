@@ -14,7 +14,7 @@ def sheet(r, e, name, key, count=1, w=200):
     i = e[name]
     imgs = []
     for j in range(count):
-        a, b = r.render(i, j * 2)
+        a, _ = r.render(i, j * 2)
         a = pil_image(a)
         imgs.append(a)
     ww = max(a.width for a in imgs)

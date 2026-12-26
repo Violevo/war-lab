@@ -39,3 +39,15 @@ test("history is scoped to the loaded setup and ordered oldest first in the summ
   assert.match(html, /25% → 50% → 75%/);
   assert.doesNotMatch(html, /99%/);
 });
+
+test("unavailable storage and broken JSON leave practice usable", () => {
+  const run = browser();
+  assert.equal(
+    run('localStorage.invalid = "{"; savedValue("invalid", 45)'),
+    45,
+  );
+  assert.equal(
+    run('Object.freeze(localStorage); saveValue("nativeHistory", [])'),
+    false,
+  );
+});

@@ -21,6 +21,26 @@ const esc = (s) =>
       )
       .join("") +
     "</span>";
+function savedValue(key, fallback) {
+  try {
+    return JSON.parse(localStorage[key] ?? "null") ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function saveValue(key, value) {
+  try {
+    localStorage[key] = JSON.stringify(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+const initialSetup = {
+  seed: 101,
+  title: "TH15 · Citadel",
+  attacker: { townHall: 15, wardenMode: "air" },
+};
 let animations = [],
   session,
   types,
@@ -29,11 +49,10 @@ let animations = [],
   portraits = {},
   assets = {},
   units = {},
-  cfg = JSON.parse(
-    localStorage.warSettings ||
-      '{"seed":101,"title":"TH15 · Citadel","attacker":{"townHall":15,"wardenMode":"air"}}',
-  ),
-  historyList = JSON.parse(localStorage.nativeHistory || "[]");
+  cfg = savedValue("warSettings", initialSetup),
+  historyList = savedValue("nativeHistory", []);
+if (!cfg?.attacker) cfg = initialSetup;
+if (!Array.isArray(historyList)) historyList = [];
 let mode = 0,
   rank = 0,
   results = [],
@@ -55,6 +74,7 @@ let mode = 0,
   startMs = 0,
   lag = 100,
   log = [],
+  unconfirmed = 0,
   queue = [],
   recorded = false,
   stopAt = 11250,
@@ -465,6 +485,7 @@ function reset(m, custom = null, endTick = 11250) {
   credit = 0;
   bursts = [];
   log = [];
+  unconfirmed = 0;
   recorded = !!custom;
   stopAt = endTick;
   schedule(custom || results[rank]?.plan || []);
@@ -557,7 +578,6 @@ async function prepare(options = cfg) {
     $("nativeVersion").textContent = "Native · " + session.game;
     cfg = options;
     if (cfg.army && !cfg.armyName) cfg.armyName = "Loaded army";
-    localStorage.warSettings = JSON.stringify(cfg);
     layoutItems = session.items.map((a, j) => ({
       ...a,
       j,
@@ -607,11 +627,14 @@ async function prepare(options = cfg) {
     );
     busy = false;
     reset(results.length ? 0 : 2);
+    if (!saveValue("warSettings", cfg))
+      msg("Browser storage unavailable. This setup is in memory only.");
   } catch (e) {
     error(e);
     $("result").textContent = e.message;
-    $("action").innerHTML =
-      '<button onclick="prepare()">Restore previous</button>';
+    $("action").innerHTML = session
+      ? '<button onclick="prepare()">Restore previous</button>'
+      : '<button onclick="prepare(initialSetup)">Load example setup</button>';
   }
 }
 function current() {
@@ -816,6 +839,7 @@ async function pump() {
     if (ver != epoch || finished) return;
     for (let [j, a] of cmd.entries()) {
       if (j < s.ok.length && s.ok[j] !== false) {
+        if (s.ok[j] === null) unconfirmed++;
         if (playing) sound.deploy(a);
         consume(a);
         log.push({ ...a, tick: t, second: t * 0.016, count: 1 });
@@ -891,6 +915,7 @@ function end() {
       stars: state.stars,
       date: new Date().toLocaleString(),
       log,
+      unconfirmed,
       rank,
       planId: results[rank]?.id,
       key: key(),
@@ -898,7 +923,8 @@ function end() {
       fingerprint: session.fingerprint,
     });
     historyList = historyList.slice(0, 50);
-    localStorage.nativeHistory = JSON.stringify(historyList);
+    if (!saveValue("nativeHistory", historyList))
+      msg("History is in memory only. Export attempts before leaving.");
   }
   post("close").catch(() => {});
   review();
@@ -1029,8 +1055,8 @@ const sound = (() => {
     $("speaker").classList.toggle("muted", !volume);
     if (master)
       master.gain.setTargetAtTime(volume / 100, context.currentTime, 0.012);
-    localStorage.warVolume = volume;
-    localStorage.warPreviousVolume = previous;
+    saveValue("warVolume", volume);
+    saveValue("warPreviousVolume", previous);
   }
 
   async function preload() {
@@ -1125,8 +1151,8 @@ const sound = (() => {
 
   function init() {
     const panel = $("soundPanel");
-    previous = Number(localStorage.warPreviousVolume) || 45;
-    setVolume(Number(localStorage.warVolume ?? 45));
+    previous = Number(savedValue("warPreviousVolume", 45)) || 45;
+    setVolume(Number(savedValue("warVolume", 45)));
     function position() {
       const rect = $("speaker").getBoundingClientRect();
       panel.style.left =

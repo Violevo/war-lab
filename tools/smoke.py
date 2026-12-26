@@ -9,11 +9,13 @@ import urllib.request
 from itertools import groupby
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "work"), str(ROOT / "outputs")]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outputs"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "work"))
 import agent
 import launch
 import records
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def post(op, **payload):
@@ -75,7 +77,7 @@ def exercise():
         raise RuntimeError("Single practice input rejected")
     post("close", id=sid)
     state = post("start", id=sid)
-    accepted = 0
+    accepted = unconfirmed = 0
     for tick, group in groupby(saved["plan"], key=lambda a: a["tick"]):
         if state["t"] < tick:
             state = post("step", id=sid, target=tick)
@@ -84,13 +86,18 @@ def exercise():
         if len(state["ok"]) != len(actions) or False in state["ok"]:
             raise RuntimeError(f"Rejected at {tick}")
         accepted += len(actions)
+        unconfirmed += state["ok"].count(None)
     if not state["done"]:
         state = post("step", id=sid, target=11250)
     post("close", id=sid)
-    if accepted != run["accepted"] or any(state[k] != run[k] for k in ("stars", "pct")):
+    if (
+        accepted != run["accepted"]
+        or unconfirmed != run["unconfirmed"]
+        or any(state[k] != run[k] for k in ("stars", "pct"))
+    ):
         raise RuntimeError("Playback differs from batch")
     print(
-        "Batch and interactive replay matched", accepted, state["stars"], state["pct"]
+        f"Batch and interactive replay matched {accepted} inputs ({unconfirmed} without individual receipts), {state['stars']} stars, {state['pct']}%"
     )
 
 
@@ -161,9 +168,33 @@ def check_card_motion(page):
             }"""
         )
         if not stable or animated != (preference == "no-preference"):
-            raise RuntimeError(("Unexpected selection feedback", preference, stable, animated))
+            raise RuntimeError(
+                ("Unexpected selection feedback", preference, stable, animated)
+            )
         page.locator("#deck button.troop").first.click()
     page.emulate_media(reduced_motion="no-preference")
+
+
+def check_example(page):
+    page.get_by_role("button", name="Plans", exact=True).first.click()
+    page.get_by_role("button", name="Run and open example").click()
+    page.locator("#result").get_by_text("Dragons · Left entry").wait_for()
+    page.get_by_role("button", name="Plans", exact=True).first.click()
+    page.get_by_role("button", name="Deployment map").click()
+    page.get_by_text("41 inputs", exact=True).wait_for()
+    for width, height in [(390, 844), (844, 390), (1440, 900)]:
+        page.set_viewport_size({"width": width, "height": height})
+        if page.locator("#deploymentMap").evaluate(
+            "el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1"
+        ):
+            raise RuntimeError(("Map overflow", width, height))
+    page.keyboard.press("ArrowDown")
+    page.locator("#mapTarget").wait_for(state="hidden")
+    page.keyboard.press("ArrowDown")
+    page.locator("#mapTarget").wait_for()
+    page.locator("#mapSelection").filter(has_text="Dragon Duke").wait_for()
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
 
 
 def browser_check():
@@ -179,6 +210,7 @@ def browser_check():
         page.goto(launch.URL)
         page.get_by_text("Temporary rehearsal", exact=True).first.wait_for()
         check_controls(page)
+        check_example(page)
         page.get_by_role("button", name="Solo", exact=True).click()
         check_card_motion(page)
         keys = page.locator("#deck kbd").all_text_contents()
@@ -213,6 +245,9 @@ def browser_check():
         page.keyboard.press("q")
         page.locator("#steps .step").filter(has_text="Queen ability").first.wait_for()
         page.get_by_text("End attack", exact=True).click()
+        page.get_by_role("button", name="Deployment map").click()
+        page.get_by_text("2 inputs", exact=True).wait_for()
+        page.keyboard.press("Escape")
         page.get_by_text("Compare deployment logs").click()
         page.locator("td:nth-child(3)").filter(has_text="Queen").first.wait_for()
         page.locator("#modal button").first.click()
