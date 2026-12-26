@@ -1,6 +1,6 @@
 # War Lab
 
-Rehearse a Clash of Clans attack on a reconstructed Town Hall 15 base. Watch a plan, practice each drop with timing cues, then try it from memory. War Lab runs on a Windows PC with a local Android worker. You play in the browser without signing in to a game account.
+Rehearse Clash of Clans attacks at **Town Halls 9–19**. Watch a plan, practice each drop with timing cues, then try it from memory. War Lab runs on a Windows PC with a local Android worker. You play in the browser without signing in to a game account.
 
 [Installation](INSTALL.md) · [Player guide](outputs/STATUS.md) · [CLI & API](outputs/AGENT.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
 
@@ -24,7 +24,11 @@ Once the installer reports a successful verification, run `.\outputs\Launch.cmd`
 
 ### Your first attack
 
-Open **Plans → Run and open example**. War Lab runs the [Dragon orders](outputs/recommended.json) on the bundled Citadel layout, saves the result locally and loads the plan. No CLI or external agent is needed.
+Choose **Bases → TH9–19 → Load starter** for a practice layout and matching Dragon army. Open **Plans → Run and open example** to simulate the selected Town Hall’s drill, save it locally and unlock Watch and Guided. This loads the starter even if you have a custom base open.
+
+The default TH15 Citadel keeps the [original Dragon orders](outputs/recommended.json). The other ten starters adapt Citadel to the buildings, merged defenses and levels available at each Town Hall. They are practice layouts with estimated levels. The following timing cues are for TH15.
+
+**Upgrading an existing checkout?** [Rebuild the editor and building artwork](INSTALL.md#upgrading-town-hall-support) before starting practice.
 
 | Mode | What to try |
 | --- | --- |
@@ -36,7 +40,7 @@ Open **Plans → Run and open example**. War Lab runs the [Dragon orders](output
 
 ## Rebuild a base
 
-The editor has two views of the same 44 × 44 layout. Use **Village** to match the screenshot angle and **Grid** for precise placement. Drag walls, move buildings with the arrow keys and export the geometry as JSON. In practice, open **Levels** to correct estimates and mark the buildings you’ve checked.
+Use **Bases** to import a layout while keeping your army. Use **Editor** to change the defending Town Hall or **Army** to change the attacking side. The editor has two views of the same 44 × 44 layout. Use **Village** to match the screenshot angle and **Grid** for precise placement. Drag walls, move buildings with the arrow keys and export the geometry as JSON. In practice, open **Levels** to correct estimates and mark the buildings you’ve checked.
 
 ![The layout editor in Village view with 318 walls, 98 objects and the building inventory open](docs/images/layout-editor.png)
 

@@ -1,10 +1,18 @@
 # War Lab | Local practice guide
 
-**Native simulation verified on the reconstructed TH15 base.** Double-click [Launch.cmd](Launch.cmd), keep the window open and use [War Lab](http://127.0.0.1:8789/lab). Cold startup may take a minute. Keep the outputs and work folders together. Use one active practice tab at a time. Opening a second session replaces the first. Keep the tab in the foreground for accurate pacing.
+**Practice supports TH9 through TH19.** Double-click [Launch.cmd](Launch.cmd), keep the window open and use [War Lab](http://127.0.0.1:8789/lab). Cold startup may take a minute. Keep the outputs and work folders together. Use one active practice tab at a time. Opening a second session replaces the first. Keep the tab in the foreground for accurate pacing.
 
-## First session
+## Choose a Town Hall
 
-1. Start with the included layout and [reference army](army.json). In **Army**, check levels, equipment, pets, siege, garrison and donated spells against your account. The preset is a near-max TH15 example. No account was accessed. Use **Editor** to save an army, select it and apply it, or import a version 2 Home Village army JSON. Export a copy after changing donations.
+In **Bases**, select the defending Town Hall and **Load starter** to open Citadel with a matching Dragon army. Each starter has its own example in **Plans**. An example always loads the starter for that level. Use Solo or publish orders for your own setup to keep a custom layout.
+
+To practice a different matchup, use **Army** to choose an attacking Town Hall and army independently. Choosing a starter army sets its attacker level. Editing only the attacker number keeps your troop choices and levels. Check their availability against your account. The optional trap and Tesla estimates use the defender’s unlocks, counts and seed.
+
+Use **Editor** to change the defending Town Hall on the existing geometry. Replace unavailable buildings or choose **Clear to Town Hall** to start a blank layout. Applying a different Town Hall resets level edits and confirmations. Use **Plans → Save current setup for agent** first to keep the old setup. Layout JSON and editable HTML retain the Town Hall and positions. Only setup saves preserve level edits.
+
+## First session at TH15
+
+1. Start with the included layout and [reference army](army.json). In **Army**, check levels, equipment, pets, siege, garrison and donated spells against your account. The preset is a near-max TH15 example. No account was accessed. Use **Army editor** to save an army, select it and apply it, or import a version 2 Home Village army JSON. Export a copy after changing donations.
 2. Choose **Plans → Run and open example** to simulate the bundled orders and save **Dragons · Left entry** locally. You can also open any previously published plan. Opening a plan restores its base, army and defense settings. Choose **Save current setup for agent** to share an ID with a local agent, or paste an ID to load a reconstructed base. New setups without a plan open in Solo. See the [agent guide](AGENT.md).
 3. **Watch** the 9 o’clock entry. The Queen opens on the left. Activate her at 0:01, deploy the Duke at 0:02 and Baby Dragon at 0:03, then follow the Balloon and Dragon waves. Watch the Blimp at 0:11 and Warden ability at 0:16. The timeline uses elapsed time. See [recommended.json](recommended.json) for exact orders.
 4. **Guided** pauses at each cue and preselects the card. Click the ring, hold to follow a wave or tap the illuminated ability card. Close inputs within two tiles snap to the plan.
@@ -39,7 +47,7 @@ Nine plans cleared all five estimated scenarios. Each added 49 inferred objects 
 ## Accuracy and scope
 
 - [Clash Battle Engine](https://github.com/NathanNT/clash-battle-engine) revision 7fcd852 drives combat using the supplied 19.32.4 game runtime. Live commands use the native worker. No connection to a live game or account is required. Future balance changes may differ.
-- The reconstructed base has 318 walls and 98 other entries. Levels, defense modes, defenders and missing hidden objects are assumptions. The conversion maps B.O.B’s Hut to its 2×2 engine footprint at the same origin and retains the three Bomb Tower labels. Review [defender.json](defender.json) before drawing conclusions. Hidden-defense estimates and level defaults target TH15.
+- The reconstructed base has 318 walls and 98 other entries. Levels, defense modes, defenders and missing hidden objects are assumptions. The conversion maps B.O.B’s Hut to its 2×2 engine footprint at the same origin and retains the three Bomb Tower labels. Review [defender.json](defender.json) before drawing conclusions. The other starters adapt this geometry using the local game tables. Their layouts and sample orders are for practice. No account or war outcome is implied.
 - You or a local agent choose which orders to run. War Lab runs only requested tests. Changing a base or army does not launch simulations. The saved example uses the revised screenshot estimates. The editor exposes the engine catalogue. Every army, level and interaction has not been individually verified. Donated spells sharing a spell ID use the camp level.
 - Battlefield graphics use local artwork from the supplied package with separate building and unit rendering. Some animations, facings, level variants, trap reveals and effects are approximations. Less common assets may use simplified representations. [SC Studio](https://github.com/rawnullbyte/SC-Studio) was used for asset tooling. Preserve local licenses in work/engine and work/sc. Keep game files and derived art private. Unofficial project, unaffiliated with Supercell.
 

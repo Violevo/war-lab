@@ -99,6 +99,19 @@ The diagnostic saves its input copies in a timestamped outputs/runs folder. The 
 
 Use tools/build_editor.py --check to compare the generated editor with the template and reference image. Rebuilding a changed editor saves the previous file under work/recovery. Use outputs/backend.py --check for layout geometry.
 
+### Upgrading Town Hall support
+
+Fresh installs include the full building catalogue. To upgrade an existing TH15 installation with the matching APK, decoded database and art dependencies, stop this profile and run the following from the project root.
+
+~~~powershell
+.\work\python\python.exe -X utf8 tools/build_editor.py
+.\work\python\python.exe -X utf8 work/levels.py
+.\work\python\python.exe -X utf8 work/base_view.py
+.\Install.cmd -Mode Doctor
+~~~
+
+Restart and refresh the practice tab. Choose **Bases** to load a starter or import a layout. Keep generated images and the editor copy private. The existing TH15 setup, orders and practice database need no conversion.
+
 ### Updating the base viewer
 
 New artwork builds include the static viewer. On an existing installation with

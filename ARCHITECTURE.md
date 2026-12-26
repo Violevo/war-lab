@@ -23,6 +23,12 @@ flowchart LR
 - **Browser** — [lab.js](outputs/lab.js) coordinates playback and input. [ui](outputs/ui) separates canvas drawing, dialogs, review, level editing and styling. Scripts share a single page scope and initialize on DOMContentLoaded. The renderer interpolates native state and approximates effects. It does not calculate damage. The [deployment map](outputs/ui/deployment-map.js) uses the same tile projection to show plans and attempt logs on the starting layout without reading game artwork.
 - **Editor** — [backend.py](outputs/backend.py) translates editor objects into engine footprints and provides the standalone reference diagnostic. The generated editor retains geometry. Level overrides and verification flags belong to the setup, keyed by editor origin.
 
+## Town Hall profiles
+
+[Home Village profiles](work/town_halls.py) read the pinned local database. Empty Town Hall count and unlock cells inherit the previous row. Available building levels cap the level editor and native inputs. The starter builder consumes merged components, reuses Citadel footprints and trims outer walls for smaller villages. Imported placements keep their coordinates. Users review counts and merge legality on custom layouts.
+
+The original TH15 fixture and type defaults remain separate. Other starters materialize their layout and army when saved. The Town Hall placement is part of the existing fingerprint. The attacker has its own Town Hall, and worker preparation receives both independently.
+
 ## Coordinates and time
 
 The editor uses a 44 × 44 grid. Simulation tiles add a three-tile border on each side. Deployment coordinates are zero-based integers. The canvas projects tile centers onto an isometric diamond. One engine tick is 16 ms. Commands at the same tick retain input order. The practice clock caps elapsed catch-up to avoid large jumps after browser stalls.

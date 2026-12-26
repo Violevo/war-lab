@@ -17,10 +17,10 @@ For changes to native sessions, replay, storage or practice, use a [configured c
 ```powershell
 .\Install.cmd -Mode Doctor
 .\work\python\python.exe -X utf8 -m unittest test_live_clock test_recorded_replay test_preview
-.\work\python\python.exe -X utf8 tools/smoke.py
+.\work\python\python.exe -X utf8 tools/smoke.py --halls
 ```
 
-The smoke test starts a private worker with a temporary database. It checks an invalid order, level changes, a batch and the same sequence through interactive playback. Add `--browser` with Chrome and Python Playwright installed for the example, deployment map, Solo controls, review, export and history replay.
+The smoke test starts a private worker with a temporary database. It checks an invalid order, level changes, a batch and the same sequence through interactive playback. The `--halls` option repeats batch and interactive playback on all eleven starters with and without estimated defenses and verifies setup round trips. Add `--browser` with Chrome and Python Playwright installed for the example, deployment map, Solo controls, review, export and history replay.
 
 ## Release review
 
