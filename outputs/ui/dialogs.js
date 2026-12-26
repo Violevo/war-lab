@@ -1,32 +1,78 @@
 "use strict";
 function library() {
+  const halls = Array.from({ length: 11 }, (_, i) => i + 9);
   modalBox(
-    "Import base",
-    '<p>Choose a 44 × 44 editor layout or an editable HTML save. Levels default to the TH15 profile.</p><input aria-label="Layout" id=file type=file accept=".json,.html"><br><br><button onclick="modal.close();prepare({...cfg,layout:null,levels:referenceLevels,confirmed:[],title:\'TH15 · Citadel\'})">Restore original</button>',
+    "Choose a base",
+    `<b>Defender Town Hall</b>
+    <div class="hallPicker" role="group" aria-label="Defender Town Hall">
+      ${halls.map((th) => `<button data-th="${th}" aria-pressed="false"><img alt="" src="/art/${levelArt["Town Hall"][th]}.webp">TH${th}</button>`).join("")}
+    </div>
+    <div class="card">
+      <b id="starterTitle"></b>
+      <p>Start with an editable practice base and a matching Dragon army. Levels are estimates.</p>
+      <button class="green wide" id="starter">Load starter</button>
+    </div>
+    <b>Use your own layout</b>
+    <p>Import editor JSON or HTML and keep your current army. Older files use the Town Hall selected above.</p>
+    <input aria-label="Layout" class="wide" id=file type=file accept=".json,.html">
+    <p id="baseError" role="alert"></p>`,
   );
+  let selected;
+  const choices = modal.querySelectorAll("[data-th]");
+  function choose(th) {
+    selected = th;
+    for (const button of choices) {
+      const active = +button.dataset.th === th;
+      button.setAttribute("aria-pressed", active);
+      button.classList.toggle("primary", active);
+    }
+    $("starterTitle").textContent = "TH" + th + " · Citadel";
+  }
+  choose(session.defenderTownHall);
+  for (const button of choices)
+    button.onclick = () => choose(+button.dataset.th);
+  $("starter").onclick = async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const { setup } = await agent("setup", {
+        config: { defenderTownHall: selected },
+      });
+      const config = await agent("get", { kind: "setup", id: setup });
+      if (!modal.open || !button.isConnected) return;
+      modal.close();
+      await prepare(config);
+    } catch (e) {
+      if (button.isConnected) $("baseError").textContent = e.message;
+      button.disabled = false;
+    }
+  };
   $("file").onchange = async (e) => {
-    let f = e.target.files[0];
+    const f = e.target.files[0];
     if (!f) return;
-    let layout;
     try {
       const s = await f.text(),
         m = s.match(/<script type="application\/json" id="seed">([^<]+)/i);
       const data = m ? JSON.parse(m[1]).current : JSON.parse(s);
-      if (!Array.isArray(data)) throw Error();
-      layout = JSON.stringify(data);
-    } catch {
+      if (!Array.isArray(data) || ![2, 3, 4].includes(data.length))
+        throw Error("Choose a War Lab layout file.");
+      const th = data.length === 4 ? data[3] : selected;
+      if (!halls.includes(th)) throw Error("Unsupported defender Town Hall.");
+      if (!modal.open || !e.target.isConnected) return;
+      modal.close();
+      await prepare({
+        ...cfg,
+        defenderTownHall: th,
+        layout: JSON.stringify(data),
+        levels: {},
+        confirmed: [],
+        planId: null,
+        title: f.name.split(".")[0].slice(0, 30),
+      });
+    } catch (error) {
       e.target.value = "";
-      alert("Choose a War Lab layout JSON or an editable HTML save.");
-      return;
+      if (e.target.isConnected) $("baseError").textContent = error.message;
     }
-    modal.close();
-    prepare({
-      ...cfg,
-      layout,
-      levels: {},
-      confirmed: [],
-      title: f.name.split(".")[0].slice(0, 30),
-    });
   };
 }
 function editor() {
@@ -37,27 +83,56 @@ function editor() {
   );
   $("ed").onload = () => {
     let w = $("ed").contentWindow;
+    if (!w.lockedBuildings) {
+      $("use").textContent = "Rebuild Editor.html with tools/build_editor.py";
+      return;
+    }
     bindMotion(w.document);
     sound.bindControls(w.document);
     originalLayout = JSON.stringify(
       JSON.parse(w.document.getElementById("seed").textContent).current,
     );
-    if (cfg.layout) {
-      w.unpack(JSON.parse(cfg.layout));
-      w.ui();
-      w.resize();
-    } else {
-      w.unpack(
-        JSON.parse(w.document.getElementById("seed").textContent).current,
-      );
-      w.ui();
-      w.resize();
-    }
+    const layout = JSON.parse(cfg.layout || originalLayout);
+    w.unpack(layout, session.defenderTownHall);
+    if (cfg.layout) w.withoutReference();
+    w.ui();
+    w.resize();
+    $("use").disabled = false;
   };
+  $("use").disabled = true;
   $("use").onclick = () => {
-    let layout = $("ed").contentWindow.pack();
+    const w = $("ed").contentWindow;
+    const layout = w.pack();
+    const th = JSON.parse(layout)[3];
+    const locked = w.lockedBuildings();
+    if (locked.length) {
+      alert(
+        "Remove or replace these buildings before using TH" +
+          th +
+          " · " +
+          locked.join(", "),
+      );
+      return;
+    }
+    const changed = th !== session.defenderTownHall;
+    if (
+      changed &&
+      !confirm(
+        "Switch the defender to TH" +
+          th +
+          " and reset level edits and confirmations? Your army stays the same.",
+      )
+    )
+      return;
     modal.close();
-    prepare({ ...cfg, layout, ...revisedLayout(layout), title: "Edited base" });
+    prepare({
+      ...cfg,
+      layout,
+      defenderTownHall: th,
+      ...(changed ? { levels: {}, confirmed: [] } : revisedLayout(layout)),
+      planId: null,
+      title: "Edited base",
+    });
   };
 }
 async function roster() {
@@ -87,7 +162,7 @@ async function roster() {
        <label>Defense seed<input type="number" min="0" max="99999" id="seed" value="${esc(cfg.seed)}"></label>
      </div>
      <label class="row"><input id="hiddenMode" type="checkbox" ${cfg.hidden ? "checked" : ""}>Estimate missing traps & Teslas</label>
-     <small>These TH15 estimates vary by seed and stay separate from your editor file.</small>
+     <small>These TH${session.defenderTownHall} estimates vary by seed and stay separate from your editor file.</small>
      <details>
        <summary>Clan Castle spells</summary>
        <div id="donations"></div>

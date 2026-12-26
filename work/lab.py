@@ -97,7 +97,8 @@ class World:
     def prepare(self, h, p):
         self.close()
         p = toolkit.configure(
-            {k: v for k, v in p.items() if k != "planId"}, h.server.army_library
+            {k: v for k, v in p.items() if k not in ("id", "planId")},
+            h.server.army_library,
         )
         author = p["attacker"]
         th = p.get("defenderTownHall", 15)

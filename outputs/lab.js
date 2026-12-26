@@ -609,7 +609,11 @@ async function prepare(options = cfg) {
     $("base").innerHTML =
       (hall ? `<img alt="" src="/art/${buildingKey(hall)}.webp">` : "") +
       '<div><b class="outlined">' +
-      esc(cfg.title) +
+      esc(
+        String(cfg.title).startsWith("TH" + session.defenderTownHall + " · ")
+          ? cfg.title
+          : "TH" + session.defenderTownHall + " · " + cfg.title,
+      ) +
       "</b><br><small>TH" +
       session.th +
       " army · " +

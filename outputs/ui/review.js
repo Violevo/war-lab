@@ -167,15 +167,18 @@ async function runExample(event) {
   const status = $("exampleStatus");
   status.textContent = "Running the example locally…";
   try {
-    const orders = await api("/example-orders");
-    const { setup } = await agent("setup");
+    const th = session.defenderTownHall;
+    const orders = await api("/example-orders/" + th);
+    const { setup } = await agent("setup", {
+      config: th === 15 ? {} : { defenderTownHall: th },
+    });
     const [row] = await agent("batch", { setup, plans: [orders] });
     if (!row.run) throw Error(row.error || "Example did not finish");
     const config = await agent("get", { kind: "setup", id: setup });
     if (!modal.open || !button.isConnected) return;
     const { id } = await agent("publish", {
       run: row.run,
-      name: "Dragons · Left entry",
+      name: th === 15 ? "Dragons · Left entry" : "TH" + th + " · Dragon drill",
     });
     if (!modal.open || !button.isConnected) return;
     modal.close();
@@ -213,7 +216,9 @@ async function compare() {
         )
         .join("") ||
         "<p>No published plans yet. Solo is available for any setup.</p>") +
-      "<div class=card><b>TH15 · Dragon example</b><p id=exampleStatus role=status>Run the bundled orders, save the plan here and switch to the example base and army.</p><button class=primary id=example>Run and open example</button></div>" +
+      "<div class=card><b>TH" +
+      session.defenderTownHall +
+      " · Dragon example</b><p id=exampleStatus role=status>Run the bundled orders, save the plan here and switch to the example base and army.</p><button class=primary id=example>Run and open example</button></div>" +
       '<button id=share>Save current setup for agent</button><p id=setupCode style="user-select:all"></p><div class=row><input id=setupId class=sp placeholder="Setup ID" aria-label="Setup ID" maxlength=20><button id=openSetup>Load setup</button></div><small role=status id=setupError></small>',
   );
   $("example").onclick = runExample;

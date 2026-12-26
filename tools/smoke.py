@@ -69,7 +69,7 @@ def exercise():
         changed = post("prepare", **dict(cfg, levels={**cfg["levels"], **changes}))
         if changed["plans"]:
             raise RuntimeError("Stale plan after level change")
-    session = post("prepare", **cfg)
+    session = post("prepare", **cfg, id=changed["id"], planId=plan["id"])
     sid = session["id"]
     post("start", id=sid)
     single = post("step", id=sid, target=1, actions=[orders[0]])
@@ -239,6 +239,55 @@ def check_example(page):
     page.keyboard.press("Escape")
 
 
+def check_hall_controls(page):
+    for th in range(9, 20):
+        page.get_by_role("button", name="Bases", exact=True).click()
+        page.locator(f'[data-th="{th}"]').click()
+        if th == 9:
+            page.set_viewport_size({"width": 390, "height": 844})
+            if page.locator("#modal").evaluate(
+                "e => e.scrollWidth > e.clientWidth + 1"
+            ):
+                raise RuntimeError("Base picker overflow")
+            page.set_viewport_size({"width": 1440, "height": 900})
+        page.locator("#starter").click()
+        page.wait_for_function(
+            f"!busy && session.defenderTownHall === {th} && !modal.open"
+        )
+        page.get_by_role("button", name="Levels", exact=True).click()
+        if page.locator("#lvNumber option").first.get_attribute("value") != str(th + 1):
+            raise RuntimeError(f"TH{th} wall cap")
+        page.locator("#cancelLv").click()
+        fingerprint = page.evaluate("session.fingerprint")
+        page.get_by_role("button", name="Base editor").click()
+        page.locator("#use:enabled").wait_for()
+        frame = page.frame_locator("#ed")
+        hall = frame.locator("#townHall")
+        if hall.input_value() != str(th):
+            raise RuntimeError(f"TH{th} editor lost Town Hall")
+        if frame.locator('option[value="Crack"]').is_disabled() != (th < 19):
+            raise RuntimeError("Firecracker unlock mismatch")
+        if th in (9, 19):
+            hall.select_option("15")
+            frame.locator("#undo").click()
+            if hall.input_value() != str(th):
+                raise RuntimeError("Editor undo lost Town Hall")
+            with page.expect_download() as download:
+                frame.locator("#data").click()
+            if json.loads(download.value.path().read_bytes())[3] != th:
+                raise RuntimeError("Editor export lost Town Hall")
+        page.locator("#use").click()
+        page.wait_for_function("!busy && !modal.open && cfg.title === 'Edited base'")
+        if page.evaluate("session.fingerprint") != fingerprint:
+            raise RuntimeError(f"TH{th} editor changed the battle")
+    page.get_by_role("button", name="Plans", exact=True).first.click()
+    page.locator("#example").click()
+    page.locator("#result").get_by_text("TH19 · Dragon drill").wait_for()
+    page.get_by_role("button", name="Guided", exact=True).click()
+    page.get_by_role("button", name="Watch", exact=True).click()
+    print("TH9–19 browser starters, level caps, editor and TH19 example passed")
+
+
 def browser_check():
     """Optional development test in a fresh, disposable browser context."""
     from playwright.sync_api import sync_playwright
@@ -304,6 +353,9 @@ def browser_check():
             raise RuntimeError("Missing practice evidence")
         page.get_by_text("Replay", exact=True).first.click()
         page.get_by_text("Compare deployment logs").wait_for()
+        if "--halls" in sys.argv:
+            page.keyboard.press("Escape")
+            check_hall_controls(page)
         if errors:
             raise RuntimeError(errors)
         browser.close()
@@ -320,7 +372,7 @@ if __name__ == "__main__":
             launch.running(__file__, "--server", folder),
         ):
             exercise()
-            if "--halls" in sys.argv:
-                exercise_halls()
             if "--browser" in sys.argv:
                 browser_check()
+            if "--halls" in sys.argv:
+                exercise_halls()

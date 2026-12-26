@@ -79,7 +79,9 @@ function selectItem(i, add = false) {
 function refreshLevels() {
   const k = picked[0].key,
     lv = (i) => draft[address(i)] ?? i.level,
-    choices = Object.keys(levelArt[k]).reverse();
+    choices = Object.keys(levelArt[k])
+      .filter((n) => +n <= session.maxLevels[k])
+      .reverse();
   const same = picked.every((i) => lv(i) === lv(picked[0]));
   $("lvChoice").innerHTML =
     "<b>" +
