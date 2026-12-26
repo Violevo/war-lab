@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "work"))
-import town_halls as halls
 import toolkit
+import town_halls as halls
 
 
 class Profiles(unittest.TestCase):
@@ -39,7 +39,13 @@ class Profiles(unittest.TestCase):
 
 
 class DefenderSettings(unittest.TestCase):
-    layout = [[], [["TH", 4, 10, 10]], 1]
+    def setUp(self):
+        self.layout = [[], [["TH", 4, 10, 10]], 1]
+
+    def test_empty_import_does_not_load_a_starter(self):
+        for layout in ([], "", False, {}):
+            with self.subTest(layout=layout), self.assertRaises(ValueError):
+                toolkit.configure({"defenderTownHall": 9, "layout": layout})
 
     def test_all_halls_round_trip_independently_of_attacker(self):
         for th in range(9, 20):

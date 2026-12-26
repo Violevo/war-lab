@@ -89,11 +89,12 @@ function editor() {
     }
     bindMotion(w.document);
     sound.bindControls(w.document);
-    originalLayout = JSON.stringify(
-      JSON.parse(w.document.getElementById("seed").textContent).current,
-    );
-    const layout = JSON.parse(cfg.layout || originalLayout);
+    const layout = cfg.layout
+      ? JSON.parse(cfg.layout)
+      : JSON.parse(w.document.getElementById("seed").textContent).current;
     w.unpack(layout, session.defenderTownHall);
+    // The editor migrates two-array layouts to zero-based origins on unpack.
+    originalLayout = w.pack();
     if (cfg.layout) w.withoutReference();
     w.ui();
     w.resize();
@@ -136,22 +137,41 @@ function editor() {
   };
 }
 async function roster() {
-  const [savedArmies, ref] = await Promise.all([
+  const [savedArmies, starters] = await Promise.all([
     api("/api/army-library"),
-    api("/reference-army"),
+    api("/starter-armies"),
   ]);
-  let saved = savedArmies;
-  if (cfg.armyName && cfg.army)
-    saved = [
-      { name: cfg.armyName, document: cfg.army },
-      ...saved.filter((r) => r.name !== cfg.armyName),
-    ];
+  const saved = [...starters, ...savedArmies];
+  let current = saved.findIndex((a) => a.townHall === 15);
+  if (cfg.army) {
+    // Saved records sort object keys. Preserve unit order when comparing armies.
+    const signature = (army) =>
+      JSON.stringify(army, (key, value) =>
+        value && typeof value === "object" && !Array.isArray(value)
+          ? Object.fromEntries(
+              Object.entries(value).sort(([a], [b]) => a.localeCompare(b)),
+            )
+          : value,
+      );
+    const active = signature(cfg.army);
+    current = saved.findIndex(
+      (a) =>
+        (a.name === cfg.armyName || a.townHall) &&
+        signature(a.document) === active,
+    );
+    if (current < 0)
+      current =
+        saved.push({
+          name: cfg.armyName || "Loaded army",
+          document: cfg.army,
+        }) - 1;
+  }
+  const selectedArmy = () => saved[+$("army").value];
   modalBox(
     "Army setup",
     `<div class="row loadoutPicker">
        <select class="sp" aria-label="Army" id="army">
-         <option value="-1">TH15 · Dragon air attack</option>
-         ${saved.map((a, i) => `<option value="${i}" ${cfg.armyName == a.name ? "selected" : ""}>${esc(a.name)}</option>`).join("")}
+         ${saved.map((a, i) => `<option value="${i}" ${i === current ? "selected" : ""}>${esc(a.name)}</option>`).join("")}
        </select>
        <button id="edit" title="Save a loadout in the army editor">Army editor</button>
      </div>
@@ -229,7 +249,7 @@ async function roster() {
     }
   };
   function chosen() {
-    let a = clone(saved[+$("army").value]?.document || ref);
+    let a = clone(selectedArmy().document);
     if (donated.length || a.castle)
       a.castle = { ...a.castle, spells: clone(donated) };
     return a;
@@ -264,7 +284,7 @@ async function roster() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   };
   function details() {
-    let a = saved[+$("army").value]?.document || ref;
+    let a = selectedArmy().document;
     donated = clone(a.castle?.spells || []);
     spells();
     $("details")
@@ -283,7 +303,7 @@ async function roster() {
       });
   }
   function showLoadout() {
-    const a = saved[+$("army").value]?.document || ref;
+    const a = selectedArmy().document;
     const inventory = (items, kind) =>
       items
         .map((item) => {
@@ -339,7 +359,10 @@ async function roster() {
       </div>`;
   }
 
-  $("army").onchange = details;
+  $("army").onchange = () => {
+    if (selectedArmy().townHall) $("th").value = selectedArmy().townHall;
+    details();
+  };
   details();
   $("edit").onclick = () => {
     modalBox(
@@ -350,13 +373,13 @@ async function roster() {
     modal.querySelector("iframe").onload = themeArmyEditor;
   };
   $("apply").onclick = () => {
-    let a = saved[+$("army").value],
+    let a = selectedArmy(),
       army = chosen(),
-      edited = JSON.stringify(army) !== JSON.stringify(a?.document || ref),
+      edited = JSON.stringify(army) !== JSON.stringify(a.document),
       opt = {
         ...cfg,
-        army: a || edited ? army : null,
-        armyName: edited ? "Edited loadout" : a?.name,
+        army,
+        armyName: edited ? "Edited loadout" : a.name,
         attacker: { townHall: +$("th").value, wardenMode: $("wm").value },
         hidden: $("hiddenMode").checked,
         seed: +$("seed").value,

@@ -10,8 +10,16 @@ import threading
 import traceback
 from urllib.parse import urlsplit
 
-from town_halls import HIDDEN, apply_levels, dragon_drill, keys, profile
 from setup import E, W, adb, boot, serial
+from town_halls import (
+    HALLS,
+    HIDDEN,
+    apply_levels,
+    dragon_drill,
+    keys,
+    profile,
+    starter_army,
+)
 
 sys.path.insert(0, str(W.parent / "outputs"))
 
@@ -323,6 +331,19 @@ class PracticeViewer(serve.Viewer):
         if not local_request(self.headers):
             return self.send_error(403, "Use the local War Lab origin")
         path = urlsplit(self.path).path
+        if path == "/starter-armies":
+            return self.json(
+                [
+                    {
+                        "townHall": th,
+                        "name": f"TH{th} · Dragons",
+                        "document": read(D / "army.json")
+                        if th == 15
+                        else starter_army(th, self.server.army_library),
+                    }
+                    for th in HALLS
+                ]
+            )
         if match := re.fullmatch(r"/example-orders/(9|1[0-9])", path):
             th = int(match[1])
             return self.json(

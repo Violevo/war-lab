@@ -6,8 +6,8 @@ import re
 from collections import defaultdict
 from threading import Lock
 
-from town_halls import HALLS, check_hall, starter_army, starter_layout
 from records import ROOT, dump, fetch, identity, listing, require, save
+from town_halls import HALLS, check_hall, starter_army, starter_layout
 
 batch_lock = Lock()
 GAME = json.loads((ROOT.parent / "game.json").read_text())
@@ -106,7 +106,7 @@ def configure(p, library=None):
     )
     cfg = dict(seed=101, hidden=False)
     cfg.update(p)
-    if cfg.get("layout"):
+    if cfg.get("layout") is not None:
         a = cfg["layout"]
         if isinstance(a, str):
             m = re.search(r'<script type="application/json" id="seed">([^<]+)', a, re.I)
@@ -134,7 +134,7 @@ def configure(p, library=None):
         )
     if not cfg.get("army"):
         attack_th = cfg["attacker"]["townHall"]
-        if th != 15 and attack_th in HALLS and attack_th != 15:
+        if "defenderTownHall" in cfg and attack_th in HALLS and attack_th != 15:
             cfg["army"] = starter_army(attack_th, library)
             cfg.setdefault("armyName", f"TH{attack_th} · Dragons")
         else:

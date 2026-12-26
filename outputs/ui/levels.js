@@ -162,7 +162,7 @@ function revisedLayout(layout) {
     levels = {},
     confirmed = [];
   const old = new Map(layoutItems.map((i) => [address(i), i]));
-  const previous = JSON.parse(cfg.layout || originalLayout);
+  const previous = JSON.parse(originalLayout);
   const tags = ([w, b]) =>
     new Map([
       ...w.map(([x, y]) => [x + "," + y, "Wall"]),
