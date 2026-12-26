@@ -221,6 +221,9 @@ def starter_army(th, library):
         dict(townHall=th, method="uniform", percent=100),
         library,
     )
+    if army["sieges"]:
+        balloons = army["units"][1]
+        army["sieges"][0]["garrison"] = [dict(balloons, count=6)]
     return army
 
 
@@ -239,10 +242,16 @@ def dragon_drill(th):
     drop(2, "hero_ability", "Archer Queen", 1, 33)
     drop(3, "troop", 4000005, 1, 38, 3)
     drop(3, "troop", 4000005, 11, 48, 3)
+    if th < 18:
+        drop(3, "troop", 4000005, 1, 46, 2)
     for y in (34, 39, 44):
         drop(4, "troop", 4000008, 1, y, 2)
-    for x in (4, 9, 14):
-        drop(5, "troop", 4000008, x, 48, 2 if th >= 12 else 1)
+    for x, unlock in ((4, 10), (9, 11), (14, 12)):
+        drop(5, "troop", 4000008, x, 48, 2 if th >= unlock else 1)
+    if th >= 13:
+        drop(5, "troop", 4000008, 1, 31, 2 if th >= 16 else 1)
+    if th >= 17:
+        drop(5, "troop", 4000008, 18, 48, 2 if th >= 18 else 1)
     if th >= 11:
         drop(6, "hero", "Grand Warden", 1, 48)
     if th >= 12:
@@ -250,11 +259,18 @@ def dragon_drill(th):
     if th >= 13:
         drop(8, "hero", "Royal Champion", 1, 30)
     drop(9, "spell", 26000002, 9, 37)
+    drop(10, "hero_ability", "Barbarian King", 16, 48)
     drop(11, "spell", 26000002, 13, 42)
     drop(13, "spell", 26000005, 14, 39)
     if th >= 11:
         drop(15, "hero_ability", "Grand Warden", 1, 48)
+    if th >= 13:
+        drop(17, "hero_ability", "Royal Champion", 1, 30)
+    if th >= 10:
+        drop(18, "spell", 26000005, 22, 35)
     drop(19, "spell", 26000005, 15, 29)
+    if th >= 10:
+        drop(22, "spell", 26000005, 14, 24)
     drop(23, "spell", 26000002, 19, 33)
     drop(27, "spell", 26000005, 24, 26)
     return orders

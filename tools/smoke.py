@@ -83,7 +83,17 @@ def exercise_halls():
     art = agent.load(ROOT / "work/sprites/levels.json")
     seen = set()
     for th in range(9, 20):
-        setup = agent.call("setup", config=dict(defenderTownHall=th))
+        setup = json.loads(
+            subprocess.check_output(
+                [
+                    sys.executable,
+                    ROOT / "outputs/agent.py",
+                    "setup",
+                    "--defender-th",
+                    str(th),
+                ]
+            )
+        )
         cfg = agent.call("get", kind="setup", id=setup["setup"])
         if agent.call("setup", config=cfg)["setup"] != setup["setup"]:
             raise RuntimeError(f"TH{th} setup changed on round trip")
@@ -107,14 +117,28 @@ def exercise_halls():
             f"{launch.URL[:-4]}/example-orders/{th}"
         ) as response:
             orders = json.load(response)
-        (run,) = agent.call("batch", setup=setup["setup"], plans=[orders])
-        if not run.get("run"):
-            raise RuntimeError((th, run))
-        plan = agent.call("publish", run=run["run"], name=f"TH{th} rehearsal")
-        session = post("prepare", **cfg)
-        saved = next(v for v in session["plans"] if v["id"] == plan["id"])
-        print(f"TH{th} · {len(hidden)} hidden estimates · ", end="", flush=True)
-        replay(session["id"], saved, run)
+        visible_id = None
+        for with_hidden in (False, True):
+            (run,) = agent.call(
+                "batch", setup=setup["setup"], plans=[orders], hidden=with_hidden
+            )
+            if not run.get("run"):
+                raise RuntimeError((th, with_hidden, run))
+            plan = agent.call("publish", run=run["run"], name=f"TH{th} rehearsal")
+            session = post("prepare", **dict(cfg, hidden=with_hidden))
+            saved = next(v for v in session["plans"] if v["id"] == plan["id"])
+            if any(row["key"] != session["fingerprint"] for row in session["plans"]):
+                raise RuntimeError(f"TH{th} stale plan match")
+            if with_hidden and any(row["id"] == visible_id for row in session["plans"]):
+                raise RuntimeError(f"TH{th} hidden setup retained a visible plan")
+            if not with_hidden:
+                visible_id = plan["id"]
+            print(
+                f"TH{th} · {len(session['secret'])} hidden estimates · ",
+                end="",
+                flush=True,
+            )
+            replay(session["id"], saved, run)
 
 
 def replay(sid, saved, run):
@@ -285,6 +309,41 @@ def check_hall_controls(page):
     page.locator("#result").get_by_text("TH19 · Dragon drill").wait_for()
     page.get_by_role("button", name="Guided", exact=True).click()
     page.get_by_role("button", name="Watch", exact=True).click()
+    for attacker in (9, 15, 19):
+        page.get_by_role("button", name="Army", exact=True).click()
+        page.locator("#modal[open] #army").select_option(
+            label=f"TH{attacker} · Dragons"
+        )
+        page.locator("#apply").click()
+        page.wait_for_function(
+            f"!busy && session.th === {attacker} && session.defenderTownHall === 19"
+        )
+        if (page.evaluate("session.fingerprint") == fingerprint) != (attacker == 19):
+            raise RuntimeError("Attacker change kept or lost the wrong plans")
+    # Legacy layouts shift one column on import. Keep edits at the migrated origin.
+    page.get_by_role("button", name="Bases", exact=True).click()
+    page.locator('[data-th="9"]').click()
+    page.locator("#file").set_input_files(
+        {
+            "name": "legacy.json",
+            "mimeType": "application/json",
+            "buffer": b'[[[5,4]],[["TH",4,1,0]]]',
+        }
+    )
+    page.wait_for_function(
+        "!busy && session.th === 19 && session.defenderTownHall === 9"
+    )
+    page.get_by_role("button", name="Levels", exact=True).click()
+    page.locator("#lvNumber").select_option("8")
+    page.locator("#confirmLv").check()
+    page.locator("#setLv").click()
+    page.locator("#saveLv").click()
+    page.wait_for_function("!busy && cfg.levels['4,4'] === 8")
+    page.get_by_role("button", name="Base editor").click()
+    page.locator("#use:enabled").click()
+    page.wait_for_function("!busy && cfg.title === 'Edited base'")
+    if not page.evaluate("cfg.levels['4,4'] === 8 && cfg.confirmed.includes('4,4')"):
+        raise RuntimeError("Editor lost a confirmed wall on legacy import")
     print("TH9–19 browser starters, level caps, editor and TH19 example passed")
 
 
